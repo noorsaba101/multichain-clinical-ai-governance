@@ -12,7 +12,7 @@ Open [the local demo](http://127.0.0.1:8501). Use the [sample symptom PDF](outpu
 
 > I have fever, cough and body aches.
 
-Open **Archive** for the saved model results, cohort and training details, symptom status examples, governance history, and a short exam walkthrough. **Archive → Commands** shows the Streamlit startup and shutdown steps and the MultiChain commands from this report.
+Open **Archive** for the saved model results, cohort and training details, symptom status examples, governance history, and a short exam walkthrough. **Archive → Commands** shows the Streamlit and MultiChain instructions from this report with a copy button for each command.
 
 ### Show the Pakistan rule and compare catalogs
 
@@ -146,14 +146,17 @@ Run `getinfo` to confirm that the node responds and reports the chain name `Clin
 
 ```bat
 "C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance getinfo
-set "MC=C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe"
-"%MC%" ClinicalGovernance liststreams
-"%MC%" ClinicalGovernance liststreamitems governance_rules
-"%MC%" ClinicalGovernance liststreamkeyitems governance_rules clinical-ai false 10 -10
-"%MC%" ClinicalGovernance liststreamitems governance_events false 10 -10
+"C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreams
+"C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamitems governance_rules
+"C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamkeyitems governance_rules clinical-ai false 10 -10
+"C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamitems governance_events false 10 -10
 ```
 
-The rules commands show up to 10 items. The `liststreamkeyitems` command shows only items under the `clinical-ai` key, including earlier policy versions. The audit command requests the latest 10 items. To request the latest 25, use `"%MC%" ClinicalGovernance liststreamitems governance_events false 25 -25`. The `set` line defines a shortcut for the current CMD window.
+The rules commands show up to 10 items. The `liststreamkeyitems` command shows only items under the `clinical-ai` key, including earlier policy versions. The audit command requests the latest 10 items. To request the latest 25 audit items, run:
+
+```bat
+"C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamitems governance_events false 25 -25
+```
 
 [MultiChain stream API](https://www.multichain.com/developers/json-rpc-api/)
 
@@ -244,7 +247,11 @@ If the node is stopped, start it in a separate CMD window from the repository ro
 ..\multichain-windows-2.3.3\multichaind.exe ClinicalGovernance -rpcbind=127.0.0.1 -rpcallowip=127.0.0.1
 ```
 
-In a second window, use the commands under **View streams from CMD** to verify that the node responds. From the repository root, run `python -m clinical_lab.governance status` to see the active policy version.
+In a second window, use the commands under **View streams from CMD** to verify that the node responds. To see the active policy version, run this from the repository root in CMD or PowerShell:
+
+```bat
+python -m clinical_lab.governance status
+```
 
 ### Start and stop Streamlit
 

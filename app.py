@@ -440,13 +440,24 @@ def render_archive_commands():
         return
 
     sections = dict(re.findall(r"^### ([^\n]+)\n(.*?)(?=^#{1,3} |\Z)", report_text, re.MULTILINE | re.DOTALL))
+    st.caption("Use the copy icon on any command, then paste it into CMD or PowerShell as indicated.")
     for heading in ("Start and stop Streamlit", "Start the existing MultiChain node", "View streams from CMD"):
         st.subheader(heading)
         body = sections.get(heading, "").strip()
-        if body:
-            st.markdown(body)
-        else:
+        if not body:
             st.info("See REPORT.md for the commands in this section.")
+            continue
+
+        parts = re.split(r"(^```(?:bat|powershell)\n.*?^```$)", body, flags=re.MULTILINE | re.DOTALL)
+        for part in parts:
+            part = part.strip()
+            if part.startswith("```"):
+                fence, *lines, _ = part.splitlines()
+                for command in lines:
+                    if command.strip():
+                        st.code(command, language=fence[3:])
+            elif part:
+                st.markdown(part)
 
 
 cases, editor, streams, archive = st.tabs(("Run case", "Policy editor", "MultiChain streams", "Archive"))

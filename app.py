@@ -363,6 +363,7 @@ def render_model_performance(report, metrics_path):
         f"Equal-count accuracy is the share of correct predictions across "
         f"{report['equal_holdout_visits_per_class']:,} visits per class. Balanced accuracy is the "
         f"mean of the three class recalls across all {covered_count:,} covered visits. "
+        f"Raw accuracy is the share of correct predictions on those {covered_count:,} visits using their original class mix. "
         f"The test split contained {total_count:,} visits before filtering for coverage."
     )
 
@@ -372,6 +373,7 @@ def render_model_performance(report, metrics_path):
         {"Model": model_names.get(key, key),
          "Equal-count accuracy": f"{value['equal_holdout_accuracy']:.2%}",
          "Balanced accuracy": f"{value['balanced_accuracy']:.2%}",
+         "Raw accuracy": f"{value['accuracy']:.2%}",
          "Influenza recall": f"{value['by_class']['influenza']['recall']:.2%}",
          "Other respiratory recall": f"{value['by_class']['other_acute_respiratory_infection']['recall']:.2%}",
          "Other-condition recall": f"{value['by_class']['other_billed_condition']['recall']:.2%}"}

@@ -1,13 +1,17 @@
 {
   "DRAP_PK": {
-    "label": "Pakistan DRAP registry examples",
-    "items": [
-      {"drug": "oseltamivir", "product": "Arsomivir", "registration": "106262", "manufacturer_id": "ARSONS", "manufacturer": "Arsons Pharmaceutical Industries", "source": "https://e.dra.gov.pk/public/price?page=906"},
-      {"drug": "oseltamivir", "product": "Ozenta", "registration": "042218", "manufacturer_id": "HILTON", "manufacturer": "Hilton Pharma", "source": "https://e.dra.gov.pk/public/price?page=1011"},
-      {"drug": "oseltamivir", "product": "Oslem", "registration": "089180", "manufacturer_id": "HIGH_Q", "manufacturer": "High-Q Pharmaceuticals", "source": "https://e.dra.gov.pk/public/price?page=455"},
-      {"drug": "oseltamivir", "product": "Oselvir", "registration": "106021", "manufacturer_id": "TITLIS", "manufacturer": "Titlis Pharma (Private) Limited", "source": "https://e.dra.gov.pk/public/price?page=215"},
-      {"drug": "oseltamivir", "product": "Mediosta", "registration": "107264", "manufacturer_id": "MEDIPAK", "manufacturer": "Medipak Limited", "source": "https://e.dra.gov.pk/public/price?page=221"}
-    ]
+    "label": "Pakistan DRAP product references",
+    "indications": {
+      "influenza": {
+        "ingredients": {
+          "oseltamivir": {
+            "authority": "Pakistan NIH",
+            "source": "https://www.nih.org.pk/wp-content/uploads/2026/11/Advisory%20for%20prevention%20and%20control%20of%20Seasonal%20Influenza%20%282026-2027%29.pdf#page=3",
+            "context": "The advisory discusses oseltamivir for hospitalized patients with severe, complicated, or progressive influenza."
+          }
+        }
+      }
+    }
   },
   "FDA_US": {
     "label": "United States DailyMed label examples",

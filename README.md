@@ -28,7 +28,14 @@ curl.exe -fLo "$env:TEMP\clinical-symp-v2026-07-30.obo" "https://raw.githubuserc
 python scripts/build_symptom_vocabulary.py --obo "$env:TEMP\clinical-symp-v2026-07-30.obo"
 ```
 
-The [live demo](clinical_lab/demo.py) takes a free-form prompt or text PDF, marks negated mentions, and can abstain. Its optional local symptom token classifier displays extra spans, and frozen BioBERT ranks normalization suggestions for unknown spans. [BioBERT](https://github.com/dmis-lab/biobert-pytorch), [symptom tagger](https://huggingface.co/d4data/biomedical-ner-all), [MACCROBAT annotations](https://datasetcatalog.nlm.nih.gov/dataset?q=0002572717)
+The [live demo](clinical_lab/demo.py) uses a ready-trained BioBERT symptom tagger for prompts and text PDFs. The app normalizes extracted spans to the existing vocabulary and sends present features to the classifiers. Install the tagger once from the repository root using the app's Python environment:
+
+```powershell
+python -m pip install -r requirements-neural.txt
+python -m clinical_lab.download_models
+```
+
+The installer keeps the spaCy pipeline in an isolated local environment under `models/`. The app shows when it uses vocabulary-only extraction on a machine that still needs BioBERT installed. [Published BioBERT symptom tagger](https://huggingface.co/pmaitra/en_biobert_ner_symptom)
 
 ## Governance rules
 

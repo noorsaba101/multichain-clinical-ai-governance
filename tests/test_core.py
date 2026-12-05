@@ -2,6 +2,7 @@ import copy
 import json
 from types import SimpleNamespace
 import unittest
+from unittest.mock import PropertyMock, patch
 
 import numpy as np
 import pandas as pd
@@ -36,6 +37,37 @@ class SymptomsTests(unittest.TestCase):
         self.assertEqual({match["feature_id"]: match["status"] for match in matches}, {
             "diarrhea": "present", "fever": "present", "sore_throat": "negated",
         })
+
+    def test_biobert_pain_span_retains_back_location_and_negation(self):
+        agent = SymptomAgent(neural=True)
+        backache = "SYMP:0000006"
+        with patch.object(type(agent.tagger), "available", new_callable=PropertyMock, return_value=True):
+            for text, status in (
+                ("I feel pain in my back", "present"),
+                ("I have no pain in my back", "negated"),
+            ):
+                with self.subTest(text=text):
+                    start = text.index("pain")
+                    raw = [{"phrase": "pain", "start": start, "end": start + 4, "label": "SYMPTOMS"}]
+                    with patch.object(agent.tagger, "extract", return_value=raw):
+                        matches, features, spans = agent.extract(text)
+                    self.assertEqual(matches, [{
+                        "feature_id": backache, "symptom": "backache", "matched_text": "pain in my back",
+                        "status": status, "source": "BioBERT",
+                    }])
+                    self.assertEqual(features, [agent.matcher.index[backache]] if status == "present" else [])
+                    self.assertEqual(spans[0]["status"], status)
+
+    def test_general_biobert_pain_span_keeps_more_specific_known_alias(self):
+        agent = SymptomAgent()
+        raw = [{"phrase": "pain", "start": 13, "end": 17, "label": "SYMPTOMS"}]
+        with patch.object(type(agent.tagger), "available", new_callable=PropertyMock, return_value=True):
+            with patch.object(agent.tagger, "extract", return_value=raw) as extract:
+                matches, features, spans = agent.extract("I have chest pain and a cough.")
+        extract.assert_called_once()
+        self.assertEqual([row["symptom"] for row in matches], ["chest pain", "cough"])
+        self.assertEqual(features, sorted(agent.matcher.index[row["feature_id"]] for row in matches))
+        self.assertEqual(spans, [])
 
 
 class ModelTests(unittest.TestCase):
@@ -138,23 +170,34 @@ class GovernanceTests(unittest.TestCase):
         self.assertEqual(grc.route("ZZ", False), ("NONE", "DENY"))
         changed = grc.manufacturer_policy(self.bundle, "ARSONS")
         self.assertEqual(changed["version"], self.bundle["version"] + 1)
-        records = grc.catalog_reference("DRAP_PK", "influenza", changed)["reference_items"]
-        self.assertEqual([entry["manufacturer_id"] for entry in records], ["ARSONS"])
+        restricted_result = grc.catalog_reference("DRAP_PK", "influenza", changed)
+        self.assertEqual(restricted_result["counts"], {
+            "stored": 581, "indication_matches": 15, "after_policy": 1,
+        })
+        self.assertEqual([entry["registration"] for entry in restricted_result["reference_items"]], ["106262"])
         comparison = grc.catalog_reference("GLOBAL_REFERENCE", "influenza", changed)["reference_items"]
         self.assertEqual([entry["drug"] for entry in comparison],
                          ["oseltamivir", "baloxavir marboxil", "zanamivir", "peramivir"])
-        products = grc.catalog_reference("DRAP_PK", "influenza", self.bundle)["reference_items"]
-        self.assertEqual({entry["product"]: entry["registration"] for entry in products}, {
-            "Arsomivir": "106262", "Ozenta": "042218", "Oslem": "089180",
-            "Oselvir": "106021", "Mediosta": "107264",
-        })
+        unrestricted = grc.catalog_reference("DRAP_PK", "influenza", self.bundle)
+        self.assertEqual(unrestricted["counts"], {"stored": 581, "indication_matches": 15, "after_policy": 15})
+        self.assertEqual(unrestricted["snapshot"]["retrieved_on"], "2026-12-05")
+        products = unrestricted["reference_items"]
+        registrations = {entry["registration"] for entry in products}
+        self.assertEqual(len(registrations), 15)
+        self.assertTrue({"106262", "042218", "089180", "106021", "107264"} <= registrations)
+        self.assertTrue(all(entry["source"] != entry["evidence_url"] for entry in products))
+        self.assertEqual({entry["evidence_type"] for entry in products}, {"Ingredient-level reference"})
         self.assertEqual({entry["drug"] for entry in products}, {"oseltamivir"})
         for manufacturer, product in (("TITLIS", "Oselvir"), ("MEDIPAK", "Mediosta")):
             with self.subTest(manufacturer=manufacturer):
                 restricted = grc.manufacturer_policy(self.bundle, manufacturer)
                 matches = grc.catalog_reference("DRAP_PK", "influenza", restricted)["reference_items"]
                 self.assertEqual([entry["product"] for entry in matches], [product])
-        self.assertEqual(grc.catalog_reference("DRAP_PK", "abstain", changed)["reference_items"], [])
+        for label in ("abstain", "other_acute_respiratory_infection", "other_billed_condition"):
+            with self.subTest(label=label):
+                lookup = grc.catalog_reference("DRAP_PK", label, changed)
+                self.assertEqual(lookup["reference_items"], [])
+                self.assertEqual(lookup["counts"], {"stored": 581, "indication_matches": 0, "after_policy": 0})
         self.assertNotIn("PK-MANUFACTURER", grc.check_policy(grc.manufacturer_policy(changed, "ANY")))
 
     def test_stream_enforced_rule_cannot_be_changed_by_bundle(self):

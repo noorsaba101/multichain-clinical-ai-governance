@@ -12,6 +12,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 import uuid
 
+from .drap import SNAPSHOT_FILE as DRAP_CATALOG_FILE
 from .symptoms import ROOT
 
 
@@ -20,7 +21,14 @@ RULES_STREAM = "governance_rules"
 EVENTS_STREAM = "governance_events"
 FILTER = "clinical_audit_rules"
 POLICY_KEY = "clinical-ai"
-POLICY_RULE_IDS = {"AUDIT-MINIMUM-DATA", "PK-MEDICINE-CATALOG", "PK-MANUFACTURER"}
+BASELINE_RULE_IDS = {"AUDIT-MINIMUM-DATA", "PK-MEDICINE-CATALOG"}
+MANUFACTURER_RULE = "PK-MANUFACTURER"
+EXCLUSION_FIELDS = {
+    "PK-EXCLUDE-MANUFACTURER": "manufacturer_id",
+    "PK-EXCLUDE-INGREDIENT": "drug",
+    "PK-EXCLUDE-PRODUCT": "registration",
+}
+POLICY_RULE_IDS = BASELINE_RULE_IDS | {MANUFACTURER_RULE} | EXCLUSION_FIELDS.keys()
 POLICY_FILE = ROOT / "policies/classroom_rules.json"
 FILTER_FILE = ROOT / "blockchain/governance_filter.js"
 CATALOG_FILE = ROOT / "config/catalogs.json"
@@ -103,7 +111,29 @@ def check_policy(bundle):
             isinstance(value, str) and re.fullmatch(r"[A-Z0-9_]{1,24}", value)
         ):
             raise GovernanceError("Invalid manufacturer restriction.")
+    for rule_id in EXCLUSION_FIELDS.keys() & by_id.keys():
+        check_exclusion_rule(by_id[rule_id])
     return by_id
+
+
+def check_exclusion_rule(rule):
+    field = EXCLUSION_FIELDS[rule["rule_id"]]
+    check = rule.get("check")
+    values = check.get("values") if isinstance(check, dict) else None
+    pattern = {"manufacturer_id": r"[A-Z0-9_]{1,24}", "registration": r"[0-9]{1,20}",
+               "drug": r"[a-z0-9][a-z0-9 +()/.,-]{0,119}"}[field]
+    if (set(rule) - {"rule_id", "version", "sources", "applies_to", "check"}
+            or rule.get("applies_to") != {"catalog_id": "DRAP_PK"}
+            or not isinstance(check, dict)
+            or set(check) != {"type", "field", "values"}
+            or check["type"] != "exclude_field_values"
+            or check["field"] != field
+            or not isinstance(values, list)
+            or not 1 <= len(values) <= 100
+            or not all(isinstance(value, str) and re.fullmatch(pattern, value) for value in values)
+            or len(set(values)) != len(values)):
+        raise GovernanceError(f"{rule['rule_id']} must exclude a list of unique {field} values in DRAP_PK.")
+    return values
 
 
 def latest_policy(rpc, *, require_no_pending=False):
@@ -251,19 +281,49 @@ def snapshot(txid, bundle):
         fd.unlink(missing_ok=True)
 
 
-def catalog_reference(catalog_id, label, bundle):
+def load_catalog(catalog_id):
     catalogs = json.loads(CATALOG_FILE.read_text(encoding="utf-8"))
     catalog = catalogs.get(catalog_id, {"label": "No configured regional reference catalog", "items": []})
-    items = list(catalog["items"]) if label == "influenza" else []
-    restriction = check_policy(bundle).get("PK-MANUFACTURER")
-    if catalog_id == "DRAP_PK" and restriction:
-        items = [item for item in items if item.get("manufacturer_id") == restriction["check"]["equals"]]
-    return {"catalog_id": catalog_id, "label": catalog["label"], "reference_items": items}
+    if catalog_id != "DRAP_PK":
+        return catalog
+    snapshot = json.loads(DRAP_CATALOG_FILE.read_text(encoding="utf-8"))
+    return {**catalog, "items": snapshot["items"], "retrieved_on": snapshot["retrieved_on"],
+            "source": snapshot["source"], "source_pages": snapshot["source_pages"]}
+
+
+def catalog_reference(catalog_id, label, bundle):
+    catalog = load_catalog(catalog_id)
+    rules = check_policy(bundle)
+    result = {"catalog_id": catalog_id, "label": catalog["label"]}
+    if catalog_id != "DRAP_PK":
+        return {**result, "reference_items": list(catalog["items"]) if label == "influenza" else []}
+
+    indications = catalog["indications"].get(label, {})
+    by_registration = indications.get("registrations", {})
+    by_ingredient = indications.get("ingredients", {})
+    matches = []
+    for item in catalog["items"]:
+        product_evidence = by_registration.get(item["registration"])
+        evidence = product_evidence or by_ingredient.get(item["drug"])
+        if evidence:
+            matches.append({**item, "evidence_url": evidence["source"], "evidence_authority": evidence["authority"],
+                            "evidence_type": "Product indication" if product_evidence else "Ingredient-level reference"})
+
+    restriction = rules.get(MANUFACTURER_RULE)
+    items = matches
+    if restriction:
+        items = [item for item in items if item["manufacturer_id"] == restriction["check"]["equals"]]
+    exclusions = [(field, set(rules[rule_id]["check"]["values"]))
+                  for rule_id, field in EXCLUSION_FIELDS.items() if rule_id in rules]
+    items = [item for item in items if all(item[field] not in values for field, values in exclusions)]
+    return {**result, "reference_items": items,
+            "snapshot": {"retrieved_on": catalog["retrieved_on"], "source": catalog["source"],
+                         "pages": len(catalog["source_pages"])},
+            "counts": {"stored": len(catalog["items"]), "indication_matches": len(matches), "after_policy": len(items)}}
 
 
 def manufacturer_policy(active, manufacturer):
-    catalogs = json.loads(CATALOG_FILE.read_text(encoding="utf-8"))
-    manufacturers = {entry["manufacturer_id"] for entry in catalogs["DRAP_PK"]["items"]}
+    manufacturers = {entry["manufacturer_id"] for entry in load_catalog("DRAP_PK")["items"]}
     if manufacturer != "ANY" and manufacturer not in manufacturers:
         choices = ", ".join(sorted(manufacturers))
         raise GovernanceError(f"Choose one of these manufacturers or ANY: {choices}.")

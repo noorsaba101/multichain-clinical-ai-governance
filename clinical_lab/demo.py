@@ -1,7 +1,6 @@
 """Run the four local demo roles using text or a text-based PDF."""
 
 import argparse
-from functools import cached_property
 import hashlib
 import io
 import json
@@ -14,7 +13,8 @@ import joblib
 import numpy as np
 
 from . import governance as grc
-from .symptoms import ROOT, SymptomMatcher
+from .ner import BioBERTSymptomTagger
+from .symptoms import ROOT, SymptomMatcher, mention_status, normalize
 from .train import ABSTAIN, MODEL_DIR, vote
 
 
@@ -27,6 +27,10 @@ INTAKE_ALIASES = {
     "mild fever": "fever",
 }
 IMPLAUSIBLE_CELSIUS = re.compile(r"\b(?:[6-9]\d|1[01]\d)(?:[.,]\d+)?\s*(?:[°º]\s*)?c(?:elsius)?\b", re.I)
+
+BACK_PAIN = re.compile(
+    r"\bpain (?:in|around|across) (?:(?:my|the|his|her|their|your) )?(?:(?:upper|mid|middle|lower) )?back\b"
+)
 
 
 DIAGNOSIS_GROUP_TITLES = {
@@ -96,21 +100,49 @@ def pdf_text(blob):
 class SymptomAgent:
     def __init__(self, neural=False):
         self.matcher = SymptomMatcher(intake_aliases=INTAKE_ALIASES)
+        self.tagger = BioBERTSymptomTagger()
         self.neural = neural
 
-    @cached_property
-    def nlp(self):
-        from .ner import LocalMedicalNLP
-        return LocalMedicalNLP(self.matcher)
+    @property
+    def extractor(self):
+        if self.tagger.available:
+            return "BioBERT with vocabulary normalization"
+        return "Vocabulary fallback. Install the BioBERT tagger to enable neural extraction."
 
     def extract(self, text):
-        matches = self.matcher.mentions(text)
+        normalized = normalize(text)
+        candidates = [(start, end, terms, "Vocabulary")
+                      for start, end, terms in self.matcher.located_matches(normalized)]
+        spans = self.tagger.extract(normalized) if self.tagger.available else []
+        back_mentions = list(BACK_PAIN.finditer(normalized))
+        for span in spans:
+            start, end = span["start"], span["end"]
+            span["status"] = mention_status(normalized, start, end)
+            if span["label"] != "SYMPTOMS":
+                continue
+            # A tag such as "pain" can leave the location outside the entity boundary.
+            back = next((match for match in back_mentions if start < match.end() and match.start() < end), None)
+            if back:
+                start, end = back.span()
+            alias = "back pain" if back else normalized[start:end]
+            terms = self.matcher.aliases.get(alias)
+            if terms:
+                candidates.append((start, end, terms, "BioBERT"))
+
+        # Keep the most specific span when the vocabulary and the tagger overlap.
+        selected = []
+        for start, end, terms, source in sorted(candidates, key=lambda row: (row[0] - row[1], row[3])):
+            if any(start < other_end and other_start < end for other_start, other_end, _, _ in selected):
+                continue
+            selected.append((start, end, terms, source))
+        matches = [
+            {"feature_id": term, "symptom": self.matcher.labels[term], "matched_text": normalized[start:end],
+             "status": mention_status(normalized, start, end), "source": source}
+            for start, end, terms, source in sorted(selected)
+            for term in terms
+        ]
         features = sorted({self.matcher.index[m["feature_id"]] for m in matches if m["status"] == "present"})
-        if self.neural:
-            spans = self.nlp.inspect(text, self.matcher)
-        else:
-            spans = []
-        return matches, features, spans
+        return matches, features, spans if self.neural else []
 
 
 class PredictionAgent:
@@ -193,11 +225,13 @@ class Coordinator:
         policy_txid, bundle, requests = self.governance.open_requests(country, modes)
         trace = ["coordinator → governance: confirmed policy fetched and request event published"]
         if all(request["decision"] == "DENY" for request in requests):
-            matches, neural = [], []
+            matches, features, neural = [], [], []
+            extractor = None
             prediction = {"model_outputs": {}, "class_scores": {}, "ensemble": ABSTAIN,
                           "reason": "no_configured_regional_catalog"}
         else:
             matches, features, neural = self.symptoms.extract(text)
+            extractor = self.symptoms.extractor
             trace += ["governance → symptom extraction: demo route approved",
                       "symptom extraction → classifier: present normalized features"]
             prediction = self.prediction.predict(features, case_text=text)
@@ -205,7 +239,8 @@ class Coordinator:
         catalogs = [self.governance.finish(policy_txid, bundle, req, prediction["ensemble"]) for req in requests]
         trace.append("governance → coordinator: reference results and audit transaction IDs")
         return {"policy_version": bundle["version"], "policy_txid": policy_txid, "trace": trace,
-                "symptom_mentions": matches, "neural_symptom_spans": neural,
+                "symptom_mentions": matches, "neural_symptom_spans": neural, "symptom_extractor": extractor,
+                "present_feature_ids": [self.symptoms.matcher.ids[index] for index in features],
                 "predictions": prediction, "guidance": case_guidance(prediction), "catalog_results": catalogs}
 
 
@@ -217,7 +252,7 @@ def main():
     intake.add_argument("--pdf", type=Path)
     parser.add_argument("--country", default="PK")
     parser.add_argument("--mode", choices=("governed", "comparison", "both"), default="both")
-    parser.add_argument("--neural", action="store_true", help="Show local NER spans and BioBERT suggestions")
+    parser.add_argument("--neural", action="store_true", help="Include raw BioBERT symptom spans in the output")
     parser.add_argument("--model-dir", type=Path, default=MODEL_DIR)
     args = parser.parse_args()
     try:
@@ -228,7 +263,7 @@ def main():
         else:
             text = args.text
         result = Coordinator(neural=args.neural, model_dir=args.model_dir).run(text, args.country.upper(), args.mode)
-    except (OSError, ValueError, grc.GovernanceError) as exc:
+    except (OSError, ValueError, RuntimeError) as exc:
         parser.exit(2, f"Demo could not complete: {exc}\n")
     print(json.dumps(result, indent=2, ensure_ascii=True))
 

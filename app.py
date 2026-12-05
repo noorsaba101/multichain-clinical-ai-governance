@@ -10,7 +10,8 @@ import streamlit as st
 from clinical_lab.demo import Coordinator, DIAGNOSIS_GROUP_TITLES, case_guidance, pdf_text
 from clinical_lab import governance as grc
 from clinical_lab.policy_editor import (
-    CLEAR_EXAMPLE, MAX_RULE_JSON, MAX_RULE_TEXT, RESTRICT_EXAMPLE, draft_manufacturer_rule,
+    CLEAR_EXCLUSIONS, DEFAULT_OLLAMA_MODEL, EXCLUSION_EXAMPLES, MAX_RULE_JSON, MAX_RULE_TEXT,
+    RESTRICT_EXAMPLE, draft_policy_rule,
 )
 from clinical_lab.symptoms import ROOT
 from clinical_lab.train import MODEL_DIR
@@ -26,8 +27,8 @@ st.title("Clinical AI Governance Lab")
 
 
 @st.cache_resource
-def case_coordinator(neural):
-    return Coordinator(neural=neural)
+def case_coordinator(show_raw_spans):
+    return Coordinator(neural=show_raw_spans)
 
 
 def render_model_outputs(prediction):
@@ -82,6 +83,32 @@ def populate_case_description():
         state["case_pdf_error"] = str(exc)
 
 
+def render_drap_lookup(result):
+    snapshot = result["snapshot"]
+    counts = result["counts"]
+    st.caption(f"Snapshot retrieved {snapshot['retrieved_on']} from {snapshot['pages']} public DRAP index pages. "
+               f"[DRAP PharmaPrice Index]({snapshot['source']})")
+    stored, matches, allowed = st.columns(3)
+    stored.metric("Products stored", f"{counts['stored']:,}")
+    matches.metric("Influenza matches", f"{counts['indication_matches']:,}")
+    allowed.metric("After policy", f"{counts['after_policy']:,}")
+    if result["reference_items"]:
+        st.dataframe([
+            {"Product": item["product"], "Ingredient": item["drug"], "Registration": item["registration"],
+             "Manufacturer": item["manufacturer"], "Product listing": item["source"],
+             "Evidence basis": f"{item['evidence_type']} ({item['evidence_authority']})",
+             "Evidence": item["evidence_url"]}
+            for item in result["reference_items"]
+        ], hide_index=True, column_config={
+            "Product listing": st.column_config.LinkColumn(display_text="DRAP listing"),
+            "Evidence": st.column_config.LinkColumn(display_text="View evidence"),
+        })
+        st.caption("Ingredient-level references use guidance for the active ingredient. "
+                   "Product-indication matches require documentation for that specific registration.")
+    elif counts["indication_matches"]:
+        st.write("The active policy excluded all influenza matches.")
+
+
 def render_case():
     st.caption("Use synthetic cases. Outputs are classroom predictions and reference entries for clinician review.")
     with st.container(border=True):
@@ -94,7 +121,7 @@ def render_case():
             st.error(f"{pdf_error} Remove or replace the file to run a case.")
         country = st.selectbox("Country", ["PK", "US", "Other"])
         mode = st.selectbox("Catalog mode", ["both", "governed", "comparison"])
-        neural = st.checkbox("Show local symptom tagger and BioBERT suggestions", value=True)
+        neural = st.checkbox("Show raw BioBERT spans", value=True)
         submitted = st.button("Run case", type="primary", disabled=bool(pdf_error))
         run_example = st.button(
             "Run seasonal flu example", help="Runs a fictional case using the selected country and catalog mode."
@@ -117,12 +144,14 @@ def render_case():
         left, right = st.columns(2)
         with left:
             st.subheader("Symptoms")
+            if result.get("symptom_extractor"):
+                st.caption(result["symptom_extractor"])
             if result["symptom_mentions"]:
                 st.dataframe(result["symptom_mentions"])
             else:
                 st.write("No supported symptoms were activated.")
             if result["neural_symptom_spans"]:
-                with st.expander("Neural spans and optional alias suggestions"):
+                with st.expander("Raw BioBERT spans"):
                     st.json(result["neural_symptom_spans"])
         with right:
             st.subheader("Model outputs")
@@ -144,7 +173,9 @@ def render_case():
         for column, item in zip(columns, catalog_results):
             with column:
                 st.markdown(f"**{item['label']}**")
-                if item["reference_items"]:
+                if item.get("snapshot"):
+                    render_drap_lookup(item)
+                elif item["reference_items"]:
                     st.dataframe(item["reference_items"])
                 elif item["decision"] == "DENY":
                     st.write("No regional catalog is configured for the selected country.")
@@ -196,15 +227,19 @@ def load_policy_upload(upload_key):
 
 
 def render_policy_editor():
-    st.subheader("Propose a Pakistan manufacturer rule")
+    st.subheader("Draft a Pakistan catalog rule")
     text_tab, json_tab = st.tabs(("Rule text", "Rule JSON"))
     with text_tab:
-        st.caption(f'To clear a restriction, use "{CLEAR_EXAMPLE}"')
+        st.caption("Allow one manufacturer or exclude a manufacturer, ingredient, or registration number.")
+        with st.expander("Example commands"):
+            for example in (*EXCLUSION_EXAMPLES, CLEAR_EXCLUSIONS):
+                st.code(example, language=None)
         text = st.text_area("Rule text", placeholder=RESTRICT_EXAMPLE, max_chars=MAX_RULE_TEXT).strip()
-        preview_text = st.button("Preview text rule")
+        use_ollama = st.checkbox("Draft with local Ollama", help="Send the rule text to the local model for a JSON draft.")
+        ollama_model = st.text_input("Ollama model", value=DEFAULT_OLLAMA_MODEL, max_chars=80).strip() if use_ollama else None
+        preview_text = st.button("Preview text rule", disabled=use_ollama and not ollama_model)
     with json_tab:
-        st.caption("To change the allowed manufacturer, edit check.equals in a PK-MANUFACTURER rule. "
-                   "A complete bundle restores settings. Choose the case country in Run case.")
+        st.caption("Paste one supported rule to update it, or a complete bundle to restore a saved policy.")
         st.button("Apply master", on_click=apply_master_policy, disabled=not MASTER_POLICY.is_file(),
                   help="Load the saved version 3 JSON into the editor for review.")
         upload_key = f"policy_json_upload_{st.session_state.get('policy_upload_revision', 0)}"
@@ -221,15 +256,17 @@ def render_policy_editor():
         st.session_state["approve_policy"] = False
         input_format = "json" if preview_json else "text"
         try:
-            st.session_state["policy_draft"] = draft_manufacturer_rule(
-                grc.RPC(), inputs[input_format], input_format=input_format
+            st.session_state["policy_draft"] = draft_policy_rule(
+                grc.RPC(), inputs[input_format], input_format=input_format,
+                ollama_model=ollama_model if preview_text else None,
             )
         except (grc.GovernanceError, OSError) as exc:
             st.error(str(exc))
 
     draft = st.session_state.get("policy_draft")
     approved = False
-    if draft and draft["text"] != inputs.get(draft.get("input_format", "text")):
+    if draft and ("changes" not in draft or draft["text"] != inputs.get(draft["input_format"])
+                  or (draft["input_format"] == "text" and draft.get("ollama_model") != ollama_model)):
         st.caption("Preview the edited rule before approving it.")
         draft = None
     if draft is not None:
@@ -237,10 +274,10 @@ def render_policy_editor():
         if "restore_version" in draft:
             st.caption(f"Restore source v{draft['restore_version']} · publish as v{draft['bundle']['version']}")
         else:
-            st.caption(f"Draft source: {draft.get('input_format', 'text').upper()}")
-        st.table([{"Setting": "DRAP_PK manufacturer",
-                   "Current": "All catalog manufacturers" if draft["previous"] == "ANY" else draft["previous"],
-                   "Proposed": "All catalog manufacturers" if draft["manufacturer"] == "ANY" else draft["manufacturer"]}])
+            source = draft["ollama_model"] or draft["input_format"].upper()
+            st.caption(f"Draft source: {source}")
+        st.table(draft["changes"])
+        st.caption(f"Pakistan influenza catalog products: {draft['products_before']} → {draft['products_after']}")
         with st.expander(f"Preview policy v{draft['bundle']['version']} JSON", expanded=True):
             st.json(draft["bundle"], expanded=False)
         approved = st.checkbox("I approve this policy update", key="approve_policy")
@@ -360,6 +397,13 @@ def render_data_and_training(report):
         "Other condition contains the remaining first-listed codes. "
         "Each model predicts one of these billing-code groups from the symptom features."
     )
+    st.markdown(
+        "**Pneumonia within the respiratory group.** In the full MIMIC-IV-ED 2.2 analysis cohort, "
+        "**7,486 of 12,582** visits in Other acute respiratory infection had a first-listed pneumonia code "
+        "(ICD-9-CM 480–486 or ICD-10-CM J12–J18). The count covers pneumonia broadly. "
+        "Community-acquired status requires separate clinical documentation. The current models predict "
+        "the broader group, so a pneumonia medicine lookup would need a separately confirmed condition."
+    )
     if report is None:
         return
 
@@ -418,14 +462,14 @@ def render_archive_governance():
 def render_exam_walkthrough():
     st.subheader("Show the effect of the Pakistan manufacturer rule")
     st.markdown("""
-1. In **Run case**, choose **PK** and **both**, then click **Run seasonal flu example**. With the unrestricted baseline, the Pakistan panel shows five oseltamivir products and the international panel shows four active ingredients.
+1. In **Run case**, choose **PK** and **both**, then click **Run seasonal flu example**. The Pakistan panel shows the stored-product count, the influenza matches, and the products after policy. The international panel shows four active ingredients.
 2. Under **Model outputs**, expand **View scores** for any classifier. Show the prediction and the three class values.
-3. In **Policy editor → Rule text**, enter `For Pakistan, only show products from Arsons.` Click **Preview text rule**. Show the proposed `PK-MANUFACTURER` check and version, tick **I approve this policy update**, then click **Approve and publish**. Use **Check confirmation** to see when it is active.
-4. Run the same seasonal flu example again. The Pakistan panel shows Arsomivir. The ensemble vote and the four international references stay the same.
+3. In **Smart contract policy → Rule text**, enter `For Pakistan, only show products from Arsons.` Click **Preview text rule**. Show the proposed `PK-MANUFACTURER` check and version, tick **I approve this policy update**, then click **Approve and publish**. Use **Check confirmation** to see when it is active.
+4. Run the same seasonal flu example again. The Pakistan panel shows Arsomivir. Point out that only the **After policy** count changed. The ensemble vote and the four international references stay the same.
 5. In **MultiChain streams**, click **Read latest stream items**. In `governance_rules`, expand `data → json → rules` to show the new check. Match its outer `txid` to `data.json.policy_txid` in a new `governance_events` entry.
-6. To restore the unrestricted baseline, use **Policy editor → Rule JSON → Apply master → Preview JSON rule**. Review and publish the proposed new version, check confirmation, then rerun the same case.
+6. To restore the unrestricted baseline, use **Smart contract policy → Rule JSON → Apply master → Preview JSON rule**. Review and publish the proposed new version, check confirmation, then rerun the same case.
 """)
-    st.caption("If the starting policy already has a manufacturer restriction, restore the master before step 1.")
+    st.caption("If the starting policy has an allow-only rule or any exclusions, restore the master before step 1.")
     st.markdown(
         "To show the editor's validation, preview `Require an eligibility field before lookup.` "
         "The editor explains that it needs a coded check and disables **Approve and publish**."
@@ -460,7 +504,7 @@ def render_archive_commands():
                 st.markdown(part)
 
 
-cases, editor, streams, archive = st.tabs(("Run case", "Policy editor", "MultiChain streams", "Archive"))
+cases, editor, streams, archive = st.tabs(("Run case", "Smart contract policy", "MultiChain streams", "Archive"))
 with cases:
     render_case()
 with editor:
@@ -468,8 +512,8 @@ with editor:
 with streams:
     render_streams()
 with archive:
-    performance, training, statuses, governance, walkthrough, commands = st.tabs((
-        "Model performance", "Data & training", "Symptom statuses",
+    performance, training, symptoms, governance, walkthrough, commands = st.tabs((
+        "Model performance", "Data & training", "Symptoms & diagnosis codes",
         "Governance", "Exam walkthrough", "Commands",
     ))
     evaluation = None
@@ -486,7 +530,8 @@ with archive:
             st.error(f"Could not load saved evaluation metrics: {exc}")
     with training:
         render_data_and_training(evaluation)
-    with statuses:
+    with symptoms:
+        st.subheader("Symptom statuses")
         st.dataframe([
             {"Status": "present", "Meaning": "Reported for the person being assessed.",
              "Example": "I have a cough."},
@@ -500,9 +545,28 @@ with archive:
         st.caption("Prediction requires at least two distinct symptoms marked present that the fitted models can use. "
                    "Random Forest, SVM, and Gradient Boosting then vote on the diagnosis label.")
         st.markdown(
-            "The vocabulary matcher assigns these statuses. DistilBERT and BioBERT provide optional text annotations "
-            "for review. In the fictional family-story PDF, the sister's symptoms are marked as other_person. "
+            "BioBERT tags spans. The app normalizes them to vocabulary features and assigns their status. "
+            "In the fictional family-story PDF, the sister's symptoms are marked as other_person. "
             "The speaker's denied cough and possible chills leave too few confirmed features for a vote."
+        )
+
+        st.subheader("Diagnosis codes used to assign labels")
+        st.markdown(
+            "For each visit, we assigned a training label from the first-listed emergency department diagnosis "
+            "code. The models use symptom features to predict that label."
+        )
+        st.table([
+            {"Model label": "Influenza", "ICD-9-CM": "487–488", "ICD-10-CM": "J09–J11"},
+            {"Model label": "Other acute respiratory infection", "ICD-9-CM": "460–466, 480–486",
+             "ICD-10-CM": "J00–J06, J12–J18, J20–J22"},
+            {"Model label": "Other condition", "ICD-9-CM": "All remaining codes",
+             "ICD-10-CM": "All remaining codes"},
+        ])
+        st.markdown(
+            "The second label includes codes for the common cold, acute bronchitis, and pneumonia. "
+            "In the full cohort, **7,486 of 12,582** visits in this label had a first-listed code in the "
+            "pneumonia ranges (ICD-9-CM 480–486 or ICD-10-CM J12–J18). "
+            "These ranges cover pneumonia broadly. Community-acquired status needs separate clinical documentation."
         )
     with governance:
         render_archive_governance()

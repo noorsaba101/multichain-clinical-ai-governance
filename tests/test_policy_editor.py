@@ -5,7 +5,9 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from clinical_lab import governance as grc
-from clinical_lab.policy_editor import CLEAR_EXAMPLE, RESTRICT_EXAMPLE, draft_manufacturer_rule, parse_manufacturer_rule
+from clinical_lab.policy_editor import (
+    CLEAR_EXAMPLE, RESTRICT_EXAMPLE, draft_manufacturer_rule, draft_policy_rule, parse_manufacturer_rule,
+)
 
 
 class PolicyEditorTests(TestCase):
@@ -132,3 +134,50 @@ class PolicyEditorTests(TestCase):
                     self.fail("The second writer acquired the lock.")
         with grc.policy_write_lock():
             pass
+
+    def test_exclusions_are_combined_and_can_be_restored(self):
+        checks = (
+            ("For Pakistan, exclude manufacturer Arsons.", 14),
+            ("For Pakistan, exclude registration number 042218.", 13),
+            ("For Pakistan, exclude active ingredient oseltamivir.", 0),
+        )
+        for request, expected in checks:
+            with self.subTest(request=request):
+                draft = draft_policy_rule(self.rpc, request)
+                self.assertEqual(draft["products_after"], expected)
+                self.records.append({"txid": str(expected) * 64, "confirmations": 1,
+                                     "data": {"json": draft["bundle"]}})
+                self.assertEqual(len(grc.catalog_reference("GLOBAL_REFERENCE", "influenza",
+                                                           draft["bundle"])["reference_items"]), 4)
+        clear = draft_policy_rule(self.rpc, "For Pakistan, clear all exclusions.")
+        self.assertEqual((clear["products_before"], clear["products_after"]), (0, 15))
+        master = grc.ROOT / "samples/policies/master_v3.json"
+        self.records[0]["data"]["json"] = json.loads(master.read_text(encoding="utf-8"))
+        restored = draft_policy_rule(self.rpc, master.read_text(encoding="utf-8"), input_format="json")
+        self.assertEqual((restored["restore_version"], restored["products_after"]), (3, 15))
+        self.assertNotIn("publish", [method for method, _ in self.calls])
+
+    def test_product_exclusion_json_preserves_registration_zeros_and_scope(self):
+        document = {
+            "rule_id": "PK-EXCLUDE-PRODUCT", "applies_to": {"catalog_id": "DRAP_PK"},
+            "check": {"type": "exclude_field_values", "field": "registration", "values": ["089180"]},
+        }
+        draft = draft_policy_rule(self.rpc, json.dumps(document), input_format="json")
+        items = grc.catalog_reference("DRAP_PK", "influenza", draft["bundle"])["reference_items"]
+        baseline = grc.catalog_reference("DRAP_PK", "influenza", self.active)["reference_items"]
+        self.assertEqual({item["registration"] for item in items},
+                         {item["registration"] for item in baseline} - {"089180"})
+        for name, value in (("applies_to", {"catalog_id": "FDA_US"}),
+                            ("check", {"type": "exclude_field_values", "field": "drug", "values": ["oseltamivir"]})):
+            with self.subTest(name=name), self.assertRaises(grc.GovernanceError):
+                draft_policy_rule(self.rpc, json.dumps({**document, name: value}), input_format="json")
+
+    def test_ollama_draft_must_resolve_to_an_existing_catalog_target(self):
+        request = "Keep products from the Arsons company out of the Pakistan results."
+        with patch("clinical_lab.policy_editor._ollama_draft", return_value=("exclude_manufacturer", "Arsons")):
+            draft = draft_policy_rule(self.rpc, request, ollama_model="qwen2.5:3b")
+        self.assertEqual(draft["products_after"], 14)
+        with patch("clinical_lab.policy_editor._ollama_draft", return_value=("exclude_manufacturer", "Imaginary Pharma")):
+            with self.assertRaisesRegex(grc.GovernanceError, "manufacturer name or ID"):
+                draft_policy_rule(self.rpc, request, ollama_model="qwen2.5:3b")
+        self.assertNotIn("publish", [method for method, _ in self.calls])

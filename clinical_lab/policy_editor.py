@@ -1,7 +1,9 @@
-"""Draft supported Pakistan manufacturer updates from rule text or JSON."""
+"""Draft supported Pakistan catalog policies for human review."""
 
 import json
 import re
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 from . import governance as grc
 
@@ -10,7 +12,25 @@ RESTRICT_EXAMPLE = "For Pakistan, only show products from Arsons."
 CLEAR_EXAMPLE = "For Pakistan, allow all catalog manufacturers."
 MAX_RULE_TEXT = 240
 MAX_RULE_JSON = 16_000
-MANUFACTURER_RULE = "PK-MANUFACTURER"
+MANUFACTURER_RULE = grc.MANUFACTURER_RULE
+DEFAULT_OLLAMA_MODEL = "qwen2.5:3b"
+EXCLUSION_EXAMPLES = (
+    "For Pakistan, exclude manufacturer Arsons.",
+    "For Pakistan, exclude active ingredient oseltamivir.",
+    "For Pakistan, exclude registration number 106262.",
+)
+CLEAR_EXCLUSIONS = "For Pakistan, clear all exclusions."
+EXCLUSION_ACTIONS = {
+    "exclude_manufacturer": "PK-EXCLUDE-MANUFACTURER",
+    "exclude_ingredient": "PK-EXCLUDE-INGREDIENT",
+    "exclude_product": "PK-EXCLUDE-PRODUCT",
+}
+SETTING_NAMES = {
+    MANUFACTURER_RULE: "Only allow manufacturer",
+    "PK-EXCLUDE-MANUFACTURER": "Excluded manufacturers",
+    "PK-EXCLUDE-INGREDIENT": "Excluded active ingredients",
+    "PK-EXCLUDE-PRODUCT": "Excluded registration numbers",
+}
 
 
 def _name_key(text):
@@ -25,17 +45,11 @@ def parse_manufacturer_rule(text):
         return "ANY"
     match = re.fullmatch(r"for pakistan,? only show products from ([\w &().,-]+)", sentence, re.IGNORECASE)
     if match is None:
-        raise grc.GovernanceError("This editor supports Pakistan manufacturer changes only. "
+        raise grc.GovernanceError("Use a supported Pakistan catalog rule. "
                                   "A new rule type needs a coded check before publication. "
                                   f'Try "{RESTRICT_EXAMPLE}"')
 
-    data = json.loads(grc.CATALOG_FILE.read_text(encoding="utf-8"))
-    name = _name_key(match[1])
-    manufacturers = {item["manufacturer_id"] for item in data["DRAP_PK"]["items"]
-                     if name in {_name_key(item["manufacturer_id"]), _name_key(item["manufacturer"])}}
-    if len(manufacturers) != 1:
-        raise grc.GovernanceError("Use one manufacturer name or ID from the Pakistan catalog.")
-    return manufacturers.pop()
+    return catalog_target("manufacturer_id", match[1])
 
 
 def _unique_fields(pairs):
@@ -75,31 +89,24 @@ def _parse_rule_json(text):
     return document, by_id
 
 
-def _manufacturer_from_json(document, rules, active, active_rules):
-    if "rules" in document:
-        if type(document.get("version")) is not int or document["version"] < 1:
-            raise grc.GovernanceError("A complete policy bundle needs a positive integer version.")
-        if document.get("status", "active") != "active":
-            raise grc.GovernanceError("Use an active policy bundle as the restore source.")
-        pakistan_scope = rules.get("PK-MEDICINE-CATALOG", {}).get("applies_to")
-        if isinstance(pakistan_scope, dict) and pakistan_scope.get("country_code", "PK") != "PK":
-            raise grc.GovernanceError("PK-MEDICINE-CATALOG applies to PK. To run a US case, choose US in Run case → Country. "
-                                      "Changing the country mapping requires changes to Python routing and the Stream Filter.")
-        editable = {"rules", "version", "status"}
-        submitted_metadata = {key: value for key, value in document.items() if key not in editable}
-        active_metadata = {key: value for key, value in active.items() if key not in editable}
-        submitted_base = {key: value for key, value in rules.items() if key != MANUFACTURER_RULE}
-        active_base = {key: value for key, value in active_rules.items() if key != MANUFACTURER_RULE}
-        if submitted_metadata != active_metadata or submitted_base != active_base:
-            raise grc.GovernanceError("A restore must retain the current baseline rules and policy metadata. "
-                                      "Changes to those rules need a coded check and tests.")
-    elif MANUFACTURER_RULE not in rules:
-        raise grc.GovernanceError("Use PK-MANUFACTURER to add or replace a rule. "
-                                  "The baseline rules are fixed by the current enforcement code.")
+def _check_restore(document, rules, active, active_rules):
+    if type(document.get("version")) is not int or document["version"] < 1:
+        raise grc.GovernanceError("A complete policy bundle needs a positive integer version.")
+    if document.get("status", "active") != "active":
+        raise grc.GovernanceError("Use an active policy bundle as the restore source.")
+    pakistan_scope = rules.get("PK-MEDICINE-CATALOG", {}).get("applies_to")
+    if isinstance(pakistan_scope, dict) and pakistan_scope.get("country_code", "PK") != "PK":
+        raise grc.GovernanceError("PK-MEDICINE-CATALOG applies to PK. To run a US case, choose US in Run case → Country. "
+                                  "Changing the country mapping requires changes to Python routing and the Stream Filter.")
+    editable = {"rules", "version", "status"}
+    if ({key: value for key, value in document.items() if key not in editable} !=
+            {key: value for key, value in active.items() if key not in editable}
+            or any(rules.get(key) != active_rules.get(key) for key in grc.BASELINE_RULE_IDS)):
+        raise grc.GovernanceError("A restore must retain the current baseline rules and policy metadata. "
+                                  "Changes to those rules need a coded check and tests.")
 
-    rule = rules.get(MANUFACTURER_RULE)
-    if rule is None:
-        return "ANY"
+
+def _manufacturer_from_rule(rule):
     check = rule.get("check")
     if (set(rule) - {"rule_id", "version", "sources", "applies_to", "check"}
             or rule.get("applies_to") != {"catalog_id": "DRAP_PK"}
@@ -115,27 +122,155 @@ def _manufacturer_from_json(document, rules, active, active_rules):
     return manufacturer
 
 
-def draft_manufacturer_rule(rpc, text, *, input_format="text"):
+def catalog_target(field, target):
+    items = grc.load_catalog("DRAP_PK")["items"]
+    if field == "manufacturer_id":
+        matches = {item[field] for item in items
+                   if _name_key(target) in {_name_key(item[field]), _name_key(item["manufacturer"])}}
+        description = "manufacturer name or ID"
+    elif field == "drug":
+        matches = {item[field].casefold() for item in items if item[field] and item[field].casefold() == target.casefold().strip()}
+        description = "active ingredient"
+    else:
+        matches = {item[field] for item in items if item.get(field) == target.strip()}
+        description = "registration number"
+    if len(matches) != 1:
+        raise grc.GovernanceError(f"Use one {description} from the Pakistan catalog.")
+    return matches.pop()
+
+
+def _parse_text(text):
+    sentence = " ".join(text.split()).removesuffix(".")
+    if sentence.casefold() == CLEAR_EXCLUSIONS.removesuffix(".").casefold():
+        return "clear_exclusions", ""
+    forms = {
+        "exclude_manufacturer": r"(?:exclude|ban) (?:manufacturer |(?:all )?(?:products|medicines) from )",
+        "exclude_ingredient": r"(?:exclude|ban) (?:active )?ingredient ",
+        "exclude_product": r"(?:exclude|ban) (?:product with )?registration(?: number)? ",
+    }
+    for action, prefix in forms.items():
+        match = re.fullmatch(r"for pakistan,? " + prefix + r"([\w &().,+/-]+)", sentence, re.IGNORECASE)
+        if match:
+            return action, match[1].strip()
+    return "allow_manufacturer", parse_manufacturer_rule(text)
+
+
+def _ollama_draft(text, model):
+    actions = [*EXCLUSION_ACTIONS, "allow_manufacturer", "clear_manufacturer", "clear_exclusions", "unsupported"]
+    schema = {
+        "type": "object", "required": ["action", "value"], "additionalProperties": False,
+        "properties": {"action": {"enum": actions}, "value": {"type": "string"}},
+    }
+    instructions = (
+        "Translate one classroom policy request for the Pakistan DRAP catalog into JSON. "
+        "Use exclude_manufacturer to ban products from one company; exclude_ingredient to ban one active ingredient; "
+        "exclude_product to ban one product by its explicitly stated registration number; "
+        "allow_manufacturer to allow only one manufacturer; clear_manufacturer to allow all manufacturers; "
+        "or clear_exclusions to remove all exclusions. Set value to the exact named target, or an empty string "
+        "for clear actions. If the action, target or country is ambiguous or unsupported, return unsupported. "
+        "Do not guess IDs. If multiple changes are requested return unsupported."
+    )
+    payload = {"model": model, "stream": False, "format": schema, "options": {"temperature": 0, "num_predict": 160},
+               "messages": [{"role": "system", "content": instructions}, {"role": "user", "content": text}]}
+    request = Request("http://127.0.0.1:11434/api/chat", json.dumps(payload).encode(),
+                      {"Content-Type": "application/json"})
+    try:
+        with urlopen(request, timeout=40) as response:
+            content = json.load(response)["message"]["content"]
+        draft = json.loads(content, object_pairs_hook=_unique_fields)
+    except HTTPError as exc:
+        raise grc.GovernanceError(f"Ollama could not draft with {model} (HTTP {exc.code}). "
+                                  "Check the local model name or turn off Ollama to use the built-in parser.") from None
+    except (URLError, OSError):
+        raise grc.GovernanceError("Ollama is unavailable. Start the local service or use the built-in parser.") from None
+    except (ValueError, KeyError, TypeError, RecursionError):
+        raise grc.GovernanceError("Ollama did not return a valid rule draft.") from None
+    if (not isinstance(draft, dict) or set(draft) != {"action", "value"}
+            or draft["action"] not in actions or not isinstance(draft["value"], str)
+            or len(draft["value"]) > MAX_RULE_TEXT):
+        raise grc.GovernanceError("Ollama did not return a supported rule draft.")
+    if draft["action"] == "unsupported":
+        raise grc.GovernanceError("This request needs a supported rule type and a clear target. "
+                                  "A new type needs a coded check before publication.")
+    return draft["action"], draft["value"].strip()
+
+
+def _replace_exclusion(bundle, rule_id, values):
+    rules = [rule for rule in bundle["rules"] if rule["rule_id"] != rule_id]
+    rules.append({
+        "rule_id": rule_id, "version": bundle["version"],
+        "applies_to": {"catalog_id": "DRAP_PK"},
+        "check": {"type": "exclude_field_values", "field": grc.EXCLUSION_FIELDS[rule_id], "values": sorted(set(values))},
+    })
+    return {**bundle, "rules": rules}
+
+
+def _settings(rules):
+    allowed = rules.get(MANUFACTURER_RULE, {}).get("check", {}).get("equals", "ANY")
+    return {MANUFACTURER_RULE: (allowed,),
+            **{key: tuple(sorted(rules[key]["check"]["values"])) if key in rules else ()
+               for key in grc.EXCLUSION_FIELDS}}
+
+
+def draft_policy_rule(rpc, text, *, input_format="text", ollama_model=None):
     if input_format == "text":
-        manufacturer = parse_manufacturer_rule(text)
+        if len(text) > MAX_RULE_TEXT:
+            raise grc.GovernanceError(f"Use up to {MAX_RULE_TEXT} characters for the rule.")
+        if not text.strip():
+            raise grc.GovernanceError("Enter a rule to preview.")
+        action, value = _ollama_draft(text, ollama_model) if ollama_model else _parse_text(text)
     elif input_format == "json":
-        document, submitted_rules = _parse_rule_json(text)
+        document, submitted = _parse_rule_json(text)
     else:
         raise ValueError("Choose rule text or JSON.")
 
     grc.ready_filter(rpc)
     txid, active = grc.latest_policy(rpc, require_no_pending=True)
     active_rules = grc.check_policy(active)
-    if input_format == "json":
-        manufacturer = _manufacturer_from_json(document, submitted_rules, active, active_rules)
-    old_rule = active_rules.get(MANUFACTURER_RULE)
-    previous = old_rule["check"]["equals"] if old_rule else "ANY"
-    if previous == manufacturer:
-        raise grc.GovernanceError("The confirmed policy already has this manufacturer setting.")
-    bundle = grc.manufacturer_policy(active, manufacturer)
-    grc.check_policy(bundle)
-    draft = {"text": text, "input_format": input_format, "base_txid": txid, "base_version": active["version"],
-             "previous": previous, "manufacturer": manufacturer, "bundle": bundle}
+    bundle = {**active, "version": active["version"] + 1}
+    if input_format == "json" and "rules" in document:
+        _check_restore(document, submitted, active, active_rules)
+        if MANUFACTURER_RULE in submitted:
+            _manufacturer_from_rule(submitted[MANUFACTURER_RULE])
+        bundle["rules"] = list(submitted.values())
+    elif input_format == "json":
+        rule_id = document["rule_id"]
+        if rule_id == MANUFACTURER_RULE:
+            bundle = grc.manufacturer_policy(active, _manufacturer_from_rule(document))
+        elif rule_id in grc.EXCLUSION_FIELDS:
+            field = grc.EXCLUSION_FIELDS[rule_id]
+            values = [catalog_target(field, value) for value in grc.check_exclusion_rule(document)]
+            bundle = _replace_exclusion(bundle, rule_id, values)
+        else:
+            raise grc.GovernanceError("The baseline rules are fixed by the current enforcement code.")
+    elif action == "clear_exclusions":
+        bundle["rules"] = [rule for rule in active["rules"] if rule["rule_id"] not in grc.EXCLUSION_FIELDS]
+    elif action in EXCLUSION_ACTIONS:
+        rule_id = EXCLUSION_ACTIONS[action]
+        target = catalog_target(grc.EXCLUSION_FIELDS[rule_id], value)
+        previous = active_rules.get(rule_id, {}).get("check", {}).get("values", [])
+        bundle = _replace_exclusion(bundle, rule_id, [*previous, target])
+    else:
+        manufacturer = "ANY" if action == "clear_manufacturer" or (value == "ANY" and not ollama_model) else (
+            catalog_target("manufacturer_id", value)
+        )
+        bundle = grc.manufacturer_policy(active, manufacturer)
+
+    before = _settings(active_rules)
+    after = _settings(grc.check_policy(bundle))
+    changes = [{"Setting": label, "Current": ", ".join(before[key]) or "None", "Proposed": ", ".join(after[key]) or "None"}
+               for key, label in SETTING_NAMES.items() if before[key] != after[key]]
+    if not changes:
+        raise grc.GovernanceError("The confirmed policy already has this manufacturer or exclusion setting.")
+    draft = {"text": text, "input_format": input_format, "ollama_model": ollama_model, "base_txid": txid,
+             "base_version": active["version"], "changes": changes, "bundle": bundle,
+             "previous": before[MANUFACTURER_RULE][0], "manufacturer": after[MANUFACTURER_RULE][0],
+             "products_before": len(grc.catalog_reference("DRAP_PK", "influenza", active)["reference_items"]),
+             "products_after": len(grc.catalog_reference("DRAP_PK", "influenza", bundle)["reference_items"])}
     if input_format == "json" and "rules" in document:
         draft["restore_version"] = document["version"]
     return draft
+
+
+# Preserve the existing programmatic entry point for manufacturer drafts.
+draft_manufacturer_rule = draft_policy_rule

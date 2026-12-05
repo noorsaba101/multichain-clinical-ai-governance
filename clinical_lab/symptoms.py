@@ -54,12 +54,16 @@ class SymptomMatcher:
         aliases = sorted(self.aliases, key=lambda a: (-len(a), a))
         self.pattern = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, aliases)) + r")(?!\w)")
 
+    def located_matches(self, normalized):
+        for match in self.pattern.finditer(normalized):
+            yield match.start(), match.end(), self.aliases[match.group()]
+
     def mentions(self, text):
         normalized = normalize(text)
         return [
-            {"feature_id": term, "symptom": self.labels[term], "matched_text": m.group(),
-             "status": mention_status(normalized, m.start(), m.end())}
-            for m in self.pattern.finditer(normalized) for term in self.aliases[m.group()]
+            {"feature_id": term, "symptom": self.labels[term], "matched_text": normalized[start:end],
+             "status": mention_status(normalized, start, end)}
+            for start, end, terms in self.located_matches(normalized) for term in terms
         ]
 
     def active_indices(self, text):

@@ -16,12 +16,16 @@ Open **Archive** for the saved model results, cohort and training details, sympt
 
 ### Show the Pakistan rule and compare catalogs
 
-1. In a second terminal, run `python -m clinical_lab.governance status`. Point to the active policy version and transaction ID, then show `PK-MEDICINE-CATALOG` and its required catalog ID, `DRAP_PK`. If the node is stopped, follow [Restart and reproduce](#restart-and-reproduce). For the five-product baseline, check that no `PK-MANUFACTURER` restriction is active.
-2. In the browser, paste the prompt **or** upload the PDF. Choose **Country → PK**, **Catalog mode → both**, and click **Run case**. Use the same input for both modes so only catalog selection changes.
-3. Under **Model outputs**, point to each classifier's vote. Click **View scores** in a model's **Class scores (JSON)** cell to expand its unrounded values for all three diagnosis groups. Random Forest and Gradient Boosting show model probability estimates. The linear SVM shows decision scores, where the highest score wins. The ensemble decides by majority vote.
-4. Under **Regional and comparison results**, compare the two panels. The **Pakistan governed** result has decision `ALLOW` and uses `DRAP_PK`. It lists Arsomivir, Ozenta, Oslem, Oselvir, and Mediosta, five product listings for oseltamivir. The **international comparison** has decision `COMPARISON` and uses `GLOBAL_REFERENCE`, which lists four active ingredients: oseltamivir, baloxavir marboxil, zanamivir, and peramivir. Compare the catalog source and active ingredient as well as the names. The comparison skips the Pakistan catalog rule for that lookup. Privacy checks and audit logging still apply.
-5. Expand **Governance policy and agent messages**. Show the policy transaction ID and the separate request and result transaction IDs for each mode. To show two individual runs, keep `PK` and the same case, run once with **governed**, then switch only the mode to **comparison**.
-6. If Sir asks for a rejection test, run `python -m clinical_lab.governance test-filter` in the second terminal. Point to `CATALOG_NOT_ALLOWED` for the attempted Pakistan lookup using the global catalog.
+1. Start Streamlit and the existing MultiChain node using [Restart and reproduce](#restart-and-reproduce). From the repository root, run `python -m clinical_lab.governance status` in a second terminal. Check that the confirmed policy has neither a `PK-MANUFACTURER` rule nor any `PK-EXCLUDE-*` rules. To restore the unrestricted baseline, open **Rule JSON → Apply master → Preview JSON rule**, tick **I approve this policy update**, click **Approve and publish**, then use **Check confirmation**. If the policy already matches the master, continue with the current version.
+2. In **Run case**, choose **Country → PK** and **Catalog mode → both**. Click **Run seasonal flu example**. Under **Model outputs**, confirm **Ensemble Influenza**. Expand **View scores** on a model row to show its scores for the three labels.
+3. Under **Regional and comparison results**, read the counters in the **Pakistan DRAP product references** panel. The unrestricted baseline is **581 Products stored → 15 Influenza matches → 15 After policy**. Pick any matched row and show its registration number, **DRAP listing**, and **View evidence** links. The international panel shows four active ingredients.
+4. In **Smart contract policy → Rule text**, leave **Draft with local Ollama** unchecked. Enter `For Pakistan, only show products from Arsons.` and click **Preview text rule**. Show the preview changing the Pakistan influenza catalog from **15 → 1**, and expand the policy JSON to show `PK-MANUFACTURER` with `check.equals = ARSONS`.
+5. Tick **I approve this policy update** and click **Approve and publish**. Use **Check confirmation** until the app reports that it is confirmed. In **Run case**, keep **PK** and **both** and click **Run seasonal flu example** again.
+6. Show **581 Products stored → 15 Influenza matches → 1 After policy**. The surviving row is **Arsomivir**, registration **106262**. The ensemble still selects influenza and the international comparison still shows four ingredients. This shows that the policy filters the catalog after the condition match.
+7. In **MultiChain streams**, click **Read latest stream items**. Open the new version in `governance_rules`. Match its outer `txid` to `data.json.policy_txid` in the new `governance_events` records.
+8. Restore the unrestricted baseline with **Smart contract policy → Rule JSON → Apply master → Preview JSON rule**. Approve, publish, and check confirmation. Rerun the same flu example to show **581 → 15 → 15** again.
+
+If Sir asks for a Stream Filter rejection test, run `python -m clinical_lab.governance test-filter` and point to `CATALOG_NOT_ALLOWED` for the attempted Pakistan lookup using the global catalog.
 
 For an abstention example, use “No fever and no cough. I have a headache.” The system marks the negated symptoms, explains that there are too few usable symptoms, and suggests consulting a clinician if the symptoms are real.
 
@@ -53,9 +57,11 @@ Additional medicine lookups would need a reliably distinguishable target diagnos
 
 The training script joins `edstays`, `triage`, and `diagnosis` on both patient and visit. It selects the first-listed code (`seq_num = 1`). Influenza uses ICD-9-CM 487–488 and ICD-10-CM J09–J11. Other acute respiratory infection uses ICD-9-CM 460–466 or 480–486 and ICD-10-CM J00–J06, J12–J18, or J20–J22. All other first-listed codes form the third label. Codes and patient IDs are used for labels and grouping only. [CDC influenza group](https://stacks.cdc.gov/view/cdc/123858/cdc_123858_DS1.pdf#page=4), [CMS ICD-10-CM respiratory chapter](https://www.cms.gov/files/document/icd2019-cm-tabular-list-disease-and-injuries-pdf.pdf#page=570)
 
+**Pneumonia within the respiratory group.** An aggregate check of the full MIMIC-IV-ED 2.2 analysis cohort found that **7,486 of 12,582** visits in Other acute respiratory infection had a first-listed pneumonia code (ICD-9-CM 480–486 or ICD-10-CM J12–J18). The count covers pneumonia broadly. Community-acquired status requires separate clinical documentation. The current models predict the broader group, so a pneumonia medicine lookup would need a separately confirmed condition. See **Archive → Data & training** for the cohort finding and **Archive → Symptoms & diagnosis codes** for the ICD code ranges and symptom status examples.
+
 ## Models and measured results
 
-The [trainer](clinical_lab/train.py) uses the same 517-column symptom vocabulary and negation-aware matcher as live inference. It excludes vocabulary terms that directly name the target respiratory diagnoses. The 70/30 patient split yields 143,584 training patients and 61,537 held-out patients, with zero overlap.
+The [trainer](clinical_lab/train.py) used the 517-column symptom vocabulary and negation-aware matcher. Live intake uses BioBERT spans with the same feature IDs. The archived scores describe the original matcher-based training and evaluation. It excludes vocabulary terms that directly name the target respiratory diagnoses. The 70/30 patient split yields 143,584 training patients and 61,537 held-out patients, with zero overlap.
 
 **Training balance.** After splitting, each model fits **7,206 examples per class**, or 21,618 examples in total. The influenza class repeats visits from 743 unique training visits. The training set keeps 7,206 other acute respiratory infection visits and samples 7,206 other-condition visits without replacement. The fitted models use 111 active symptom features.
 
@@ -91,24 +97,24 @@ This writes `features.csv.gz`, `classifiers.joblib`, and `metrics.json` under `m
 
 1. **Coordinator** accepts a text prompt or extracts text locally from an uploaded PDF.
 2. **Governance agent** fetches the newest confirmed policy from MultiChain and logs the request before NLP runs.
-3. **Symptom agent** normalizes known aliases, separates present and negated phrases, and generates the symptom vector. Optional local DistilBERT NER shows separately detected spans. Frozen BioBERT v1.1 ranks aliases for unresolved present spans. Those suggestions are visible for review and do not activate unverified model features.
+3. **Symptom agent** runs the ready-trained BioBERT tagger locally, normalizes its spans to the approved symptom vocabulary, and assigns a status to each mention. Vocabulary matches cover known phrases the tagger misses. Only present normalized features enter the prediction step.
 4. **Prediction agent** runs Random Forest, SVM, and Gradient Boosting and votes. The governance agent selects the source catalog and records the result. The coordinator returns the response.
 
 The live intake also maps common phrases such as “loose stool” and “soreness in the throat” to existing symptom features. An implausible Celsius reading asks the user to check the unit before the models vote. The measured temperature is not a model feature.
 
-The original BioBERT v1.1 is a pretrained encoder. DMIS uses it as the starting checkpoint in its NER training example. For this practical, the ready-trained symptom tagger supplies the NER head. An annotated benchmark like MACCROBAT marks reference text spans for scoring extraction on unseen records. MIMIC-IV-ED gives visit-level diagnosis labels and therefore supports the classifier evaluation. Tagger accuracy is a separate experiment. Sir can use free-form prompts without annotations. [BioBERT NER example](https://github.com/dmis-lab/biobert-pytorch), [symptom tagger](https://huggingface.co/d4data/biomedical-ner-all), [MACCROBAT](https://datasetcatalog.nlm.nih.gov/dataset?q=0002572717)
+The app uses the published `pmaitra/en_biobert_ner_symptom` spaCy checkpoint. Its authors trained it to tag symptoms in clinical text. An annotated benchmark such as MACCROBAT supplies reference symptom spans for evaluating extraction. The MIMIC-IV-ED diagnosis codes supply visit labels for the separate classifier evaluation. [Published BioBERT symptom tagger](https://huggingface.co/pmaitra/en_biobert_ner_symptom)
 
 The coordinator sends explicit messages between the roles and renders a structured reply. This implementation uses local NLP and a deterministic coordinator. The role interface can be adapted to the separate collaborative-agent case in the exam.
 
-Both neural checkpoints were exercised locally. On one synthetic case, the NER model detected “fever” and also proposed “jelly” from “my legs feel like jelly.” BioBERT returned ranked aliases for the latter, but the exercise showed how a high similarity score can still produce irrelevant suggestions. The classifier uses the shared approved vocabulary matcher and never turns a neural suggestion into a feature automatically.
+Try “I feel pain in my back” and “I have no pain in my back.” Open **Raw BioBERT spans** to see the tagger output. The symptom table shows the normalized backache feature and its status. Only the present case passes backache to the prediction step. Both one-symptom examples are below the two-feature minimum for a classifier vote.
 
 ### What the PDF and NLP steps read
 
-The PDF upload is designed for fictional symptom reports with selectable text. Uploading a PDF immediately fills the editable description with text extracted by Python's `pypdf`. You can review or edit the description before clicking **Run case**. A different upload replaces the description. The symptom agent uses the displayed text to match symptom vocabulary and mark mentions such as negated symptoms or symptoms belonging to someone else. With the NLP checkbox enabled, the local symptom tagger proposes spans and frozen BioBERT can suggest aliases. The approved vocabulary matcher supplies the classifier features. The PDF path has no OCR or structured prescription reader. A text-based prescription could be extracted as plain text, but the app has no workflow for identifying medications, doses, or directions and checking them against policy.
+The PDF upload is designed for fictional symptom reports with selectable text. Uploading a PDF immediately fills the editable description with text extracted by Python's `pypdf`. You can review or edit the description before clicking **Run case**. A different upload replaces the description. The symptom agent runs BioBERT on the displayed text, maps the spans to vocabulary features, and marks negated and other-person mentions. **Show raw BioBERT spans** controls whether the raw entities are displayed. The PDF path has no OCR or structured prescription reader. A text-based prescription could be extracted as plain text, but the app has no workflow for identifying medications, doses, or directions and checking them against policy.
 
 ### Symptom statuses
 
-The symptom matcher uses a vocabulary and nearby wording to label each mention. The status describes what the text says about the symptom. The same reference table is available in **Archive → Symptom statuses**.
+The symptom matcher uses a vocabulary and nearby wording to label each mention. The status describes what the text says about the symptom. The same reference table is available in **Archive → Symptoms & diagnosis codes**.
 
 | Status | Meaning | Example |
 |---|---|---|
@@ -119,7 +125,7 @@ The symptom matcher uses a vocabulary and nearby wording to label each mention. 
 
 Only `present` mentions that map to features supported by the fitted models count toward a prediction. Repeated mentions of the same feature count once. In the [family story sample](samples/symptom_family_story.txt), the sister's symptoms are marked `other_person`, the speaker's cough and fever are negated, and the speaker's possible chills are uncertain. Fewer than two supported symptoms remain, so the app displays **No diagnosis group selected**.
 
-**How the prediction is made.** The matcher produces the symptom features. Random Forest, SVM, and Gradient Boosting each vote for a diagnosis group, and the ensemble uses the majority vote. The optional DistilBERT tagger and BioBERT suggestions help inspect the text. Their suggestions are displayed for review. The vocabulary matcher alone determines which symptom features the classifiers receive.
+**How the prediction is made.** The symptom agent combines normalized BioBERT spans and vocabulary matches into the existing symptom features. Random Forest, SVM, and Gradient Boosting each vote for a diagnosis group, and the ensemble uses the majority vote.
 
 ## MultiChain governance
 
@@ -174,7 +180,13 @@ A supported update, such as choosing a manufacturer already in the demo catalog,
 
 The MIMIC-IV-ED triage complaint supplies the symptom features, and the first-listed ICD code supplies the training label. The app keeps medicine references in a separate catalog. Individual symptoms have no associated drug entry in this pipeline. An influenza prediction triggers the reference lookup, and the selected country and governance policy determine which catalog entries appear. Other diagnosis groups and abstentions return an empty medicine list.
 
-**Pakistan catalog sources.** The app reads five product listings from `DRAP_PK` in the local catalog. All five have the same active ingredient, oseltamivir. Each DRAP PharmaPrice Index record identifies the product, manufacturer, and registration number. An active manufacturer rule narrows these results.
+**Pakistan catalog snapshot.** The [local DRAP snapshot](config/drap_snapshot.json) records **581 distinct registrations** retrieved on **5 December 2026** from **31 public PharmaPrice Index pages**. It includes products across multiple categories and preserves their registration numbers, manufacturers, listed compositions, and source pages. Each registration is counted once. The snapshot is a sample of the public index. [DRAP PharmaPrice Index](https://e.dra.gov.pk/public/price)
+
+**How the app narrows it.** The model's influenza label selects the influenza evidence in [catalog configuration](config/catalogs.json). The app matches **15 registered product entries** through their listed ingredient, oseltamivir, using the **Pakistan NIH** seasonal influenza advisory as the ingredient-level reference. The advisory discusses oseltamivir in the context of hospitalized severe, complicated, or progressive influenza. The product listing documents the local registration and composition. A product-specific indication requires its own Summary of Product Characteristics. The output table labels the evidence level and gives separate links for the product and the evidence. The final count reflects the confirmed Pakistan policy. [Pakistan NIH influenza advisory, p. 3](https://www.nih.org.pk/wp-content/uploads/2026/11/Advisory%20for%20prevention%20and%20control%20of%20Seasonal%20Influenza%20%282026-2027%29.pdf#page=3) · [DRAP guidance on therapeutic indications](https://www.dra.gov.pk/wp-content/uploads/2022/10/SmPC-Guideline-15.10.22.pdf#page=13)
+
+The current evidence table covers influenza. A later pneumonia, common cold, or bronchitis lookup would need evidence for a specific condition and a way to select that condition. The same local snapshot and policy filters can support those additions.
+
+The snapshot ships with the repository. To refresh the same sampled pages from the repository root, run `python -m clinical_lab.drap --date YYYY-MM-DD` using the date of retrieval. Review the new counts before repeating the exam walkthrough.
 
 | Product | Manufacturer ID | DRAP registration |
 |---|---|---|
@@ -208,20 +220,29 @@ python -m clinical_lab.governance test-filter
 
 ### Propose a manufacturer rule in the browser
 
-1. On **Run case**, select **PK** and **both**, then click **Run seasonal flu example** to see the baseline. With no manufacturer restriction, the Pakistan panel has five products and the comparison panel has four ingredients.
-2. Open **Policy editor**. Enter `For Pakistan, only show products from Arsons.` in **Rule text**, then click **Preview text rule**. Show the current versus proposed manufacturer and expand the JSON. The draft adds `PK-MANUFACTURER`, scoped to `DRAP_PK`, with `check.equals = ARSONS`. Note the current and proposed version numbers.
-3. Tick **I approve this policy update** and click **Approve and publish**. Show the transaction ID. If it is pending, use **Check confirmation**. Once confirmed, open **MultiChain streams → Read latest stream items → governance_rules** and match the transaction ID to the new JSON record.
-4. Rerun the same fictional case with **PK** and **both**. The governed Pakistan panel shows only Arsomivir. The same classifier vote and four comparison ingredients remain.
-5. Restore the unrestricted setting through the same review flow with `For Pakistan, allow all catalog manufacturers.` After confirmation the Pakistan panel shows all five products again.
-6. As an unsupported example, enter `Require an eligibility field before lookup.` in **Rule text** and click **Preview text rule**. The editor explains its supported rule type and disables publication.
+Use [Show the Pakistan rule and compare catalogs](#show-the-pakistan-rule-and-compare-catalogs) for the complete **581 → 15 → 1** walkthrough and the restore steps.
 
-For JSON input, open **Policy editor → Rule JSON**. Paste one of the [sample policy files](samples/policies/README.md) or select it with **Upload policy JSON**. The upload fills the editable **Policy JSON** box. Review the contents and click **Preview JSON rule**:
+To demonstrate an unsupported rule, enter `Require an eligibility field before lookup.` in **Rule text** and click **Preview text rule**. The editor explains why publication is disabled.
+
+For JSON input, open **Smart contract policy → Rule JSON**. Paste one of the [sample policy files](samples/policies/README.md) or select it with **Upload policy JSON**. The upload fills the editable **Policy JSON** box. Review the contents and click **Preview JSON rule**:
 
 - [Add Arsons](samples/policies/add_arsons_manufacturer.json) adds `PK-MANUFACTURER`. Once Arsons is active, [Change to Hilton](samples/policies/change_to_hilton_manufacturer.json) replaces it with `HILTON`. To test another supported manufacturer, edit `check.equals` in the single-rule JSON. To run a US case, choose **Run case → Country → US**. The app already uses `FDA_US` for the governed US route. The `country_code` in `PK-MEDICINE-CATALOG` defines the baseline rule's scope.
 - [Unsupported eligibility rule](samples/policies/unsupported_require_eligibility.json) shows a message that the rule needs a coded check and tests. **Approve and publish** stays disabled.
 - [Version 3 master bundle](samples/policies/master_v3.json) contains the JSON exported from confirmed transaction `a639cfee7ee8cb46d1f159a0cf073a27b7c96eb159efaea07fe5bb9a2065cf21`. After a manufacturer restriction has been confirmed, click **Apply master** to fill the **Policy JSON** box with version 3. You can also paste or upload the master file. Click **Preview JSON rule**, approve and publish, then check confirmation. The preview shows source v3 and the next version based on the current chain. The earlier v3 record remains part of the history. If the current policy already matches, the editor reports that no update is needed.
 
-The editor converts supported text or JSON into the next version of the existing manufacturer policy. A complete bundle must retain the current baseline rules and policy metadata. The approval action publishes using the local node's configured publishing wallet. It checks the base policy again immediately before submitting. A stale preview or an unconfirmed policy update requires checking the stream and previewing again. The free-form input stays in the browser session's app state. The published item contains validated policy JSON.
+The editor converts supported text or JSON into the next version of the Pakistan catalog policy. A complete bundle must retain the current baseline rules and policy metadata. The approval action publishes using the local node's configured publishing wallet. It checks the base policy again immediately before submitting. A stale preview or an unconfirmed policy update requires checking the stream and previewing again. The free-form input stays in the browser session's app state. The published item contains validated policy JSON.
+
+### Try runtime exclusions
+
+In **Smart contract policy → Rule text**, preview one of these requests:
+
+- `For Pakistan, exclude manufacturer Arsons.` With the unrestricted catalog, this removes Arsomivir.
+- `For Pakistan, exclude active ingredient oseltamivir.` The catalog still has 15 influenza matches before policy. The exclusion reduces the **After policy** count to 0.
+- `For Pakistan, exclude registration number 106262.` This removes the single product with that registration number.
+
+The preview shows the current and proposed rules, the number of Pakistan catalog products before and after, and the exact JSON to approve. Click **Approve and publish**, then **Check confirmation**. Rerun the same fictional seasonal flu case with **PK** and **both** and compare the Pakistan result with the international references. **For Pakistan, clear all exclusions.** clears the three exclusion lists. **Apply master** restores all saved catalog settings as a new version.
+
+The built-in parser understands the examples above. **Draft with local Ollama** can translate other phrasings using the local `qwen2.5:3b` model, such as “Leave medicines made by Hilton out of the Pakistan results.” The editor validates the proposed rule type and target before presenting the draft for approval. MultiChain stores the approved JSON in `governance_rules`. Python applies the product exclusions. The MultiChain Stream Filter checks audit fields and catalog routing. [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs)
 
 ### Publish a supported policy update
 
@@ -287,6 +308,6 @@ Leave the Streamlit window open. Open [the browser app](http://127.0.0.1:8501) t
 
 Do not create a new chain over an existing data directory. On a fresh machine only, first create the dedicated chain with `multichain-util.exe create ClinicalGovernance -default-network-port=6489 -default-rpc-port=6488`. After starting it, run `python -m clinical_lab.governance setup`. This compiles and creates the filter if needed, approves it specifically for the audit stream, and publishes the initial confirmed rules. Credentials are read from the dedicated node's local config file. To stop it, use `..\multichain-windows-2.3.3\multichain-cli.exe ClinicalGovernance stop`.
 
-For a clean environment with Python 3.10 or later, install `requirements.txt`. For the optional local models, install `requirements-neural.txt` and run `python -m clinical_lab.download_models`. Both pretrained checkpoints are already installed on this laptop. A public annotated benchmark is optional and no manual download is required for the current walkthrough.
+For a clean Python 3.10 or 3.11 environment, run `python -m pip install -r requirements-neural.txt`, then run `python -m clinical_lab.download_models` to install the ready-trained BioBERT tagger in the project's isolated model environment. The tagger runs locally during the demo.
 
 Run lightweight checks with `python -m unittest discover -s tests -v`.

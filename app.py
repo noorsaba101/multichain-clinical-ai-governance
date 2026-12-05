@@ -128,7 +128,7 @@ def render_case():
             pred = result["predictions"]
             if pred["model_outputs"]:
                 render_model_outputs(pred)
-            guidance = result.get("guidance") or case_guidance(pred)
+            guidance = case_guidance(pred)
             st.write("Ensemble", guidance["title"])
             st.write(guidance["explanation"])
             st.info(guidance["next_step"])
@@ -356,4 +356,19 @@ with editor:
 with streams:
     render_streams()
 with archive:
-    render_archive()
+    performance, statuses = st.tabs(("Model performance", "Symptom statuses"))
+    with performance:
+        render_archive()
+    with statuses:
+        st.dataframe([
+            {"Status": "present", "Meaning": "Reported for the person being assessed.",
+             "Example": "I have a cough."},
+            {"Status": "negated", "Meaning": "Reported as absent.",
+             "Example": "I have no cough."},
+            {"Status": "uncertain", "Meaning": "Reported as a possibility.",
+             "Example": "I might have chills."},
+            {"Status": "other_person", "Meaning": "Reported for someone else.",
+             "Example": "My sister has fever, cough, and body aches."},
+        ], hide_index=True)
+        st.caption("Prediction requires at least two distinct symptoms marked present that the fitted models can use. "
+                   "Random Forest, SVM, and Gradient Boosting then vote on the diagnosis label.")

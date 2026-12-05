@@ -30,9 +30,9 @@ IMPLAUSIBLE_CELSIUS = re.compile(r"\b(?:[6-9]\d|1[01]\d)(?:[.,]\d+)?\s*(?:[°º]
 
 
 DIAGNOSIS_GROUP_TITLES = {
-    "influenza": "Influenza group",
-    "other_acute_respiratory_infection": "Other acute respiratory infection group",
-    "other_billed_condition": "Other condition group",
+    "influenza": "Influenza",
+    "other_acute_respiratory_infection": "Other acute respiratory infection",
+    "other_billed_condition": "Other condition",
 }
 
 

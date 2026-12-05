@@ -77,7 +77,7 @@ Balancing gives each class equal influence during training and evaluation. The c
 
 An ensemble tie counts as an incorrect prediction in the evaluation. The live app also abstains with fewer than two supported symptoms.
 
-The training script saves the full evaluation, including raw accuracy on the original class mix, to `models/ed22_balanced/metrics.json`. The browser's **Archive** tab reads that file and shows the held-out results, patient split, and class counts. Running a new case uses the trained models and leaves the archived scores unchanged. To reproduce the run, use:
+The training script saves the full evaluation, including raw accuracy on the original class mix, to `models/ed22_balanced/metrics.json`. In the browser, **Archive → Model performance** reads that file and shows the held-out results, patient split, and class counts. Running a new case uses the trained models and leaves the archived scores unchanged. To reproduce the run, use:
 
 ```powershell
 python -m clinical_lab.train --ed-root ..\mimic-iv-ed-2.2
@@ -103,6 +103,21 @@ Both neural checkpoints were exercised locally. On one synthetic case, the NER m
 ### What the PDF and NLP steps read
 
 The PDF upload is designed for fictional symptom reports with selectable text. Uploading a PDF immediately fills the editable description with text extracted by Python's `pypdf`. You can review or edit the description before clicking **Run case**. A different upload replaces the description. The symptom agent uses the displayed text to match symptom vocabulary and mark mentions such as negated symptoms or symptoms belonging to someone else. With the NLP checkbox enabled, the local symptom tagger proposes spans and frozen BioBERT can suggest aliases. The approved vocabulary matcher supplies the classifier features. The PDF path has no OCR or structured prescription reader. A text-based prescription could be extracted as plain text, but the app has no workflow for identifying medications, doses, or directions and checking them against policy.
+
+### Symptom statuses
+
+The symptom matcher uses a vocabulary and nearby wording to label each mention. The status describes what the text says about the symptom. The same reference table is available in **Archive → Symptom statuses**.
+
+| Status | Meaning | Example |
+|---|---|---|
+| `present` | The symptom is reported for the person being assessed. | “I have a cough.” |
+| `negated` | The text says the symptom is absent. | “I have no cough.” |
+| `uncertain` | The text reports the symptom as a possibility. | “I might have chills.” |
+| `other_person` | The symptom belongs to someone else mentioned in the case. | “My sister has fever, cough, and body aches.” |
+
+Only `present` mentions that map to features supported by the fitted models count toward a prediction. Repeated mentions of the same feature count once. In the [family story sample](samples/symptom_family_story.txt), the sister's symptoms are marked `other_person`, the speaker's cough and fever are negated, and the speaker's possible chills are uncertain. Fewer than two supported symptoms remain, so the app displays **No diagnosis group selected**.
+
+**How the prediction is made.** The matcher produces the symptom features. Random Forest, SVM, and Gradient Boosting each vote for a diagnosis group, and the ensemble uses the majority vote. The optional DistilBERT tagger and BioBERT suggestions help inspect the text. Their suggestions are displayed for review. The vocabulary matcher alone determines which symptom features the classifiers receive.
 
 ## MultiChain governance
 

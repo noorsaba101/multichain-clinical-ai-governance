@@ -2,6 +2,7 @@
 
 from html import escape
 import json
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -309,43 +310,143 @@ def render_streams():
                     st.write("This stream has no items.")
 
 
-def render_archive():
-    st.subheader("Held-out model results")
-    metrics_path = MODEL_DIR / "metrics.json"
-    if not metrics_path.exists():
-        st.info("The saved evaluation file is unavailable in this checkout.")
-        return
-    try:
-        report = json.loads(metrics_path.read_text(encoding="utf-8"))
-        support = report["split_support"]
-        models = report["models"]
-        per_class = report["equal_holdout_visits_per_class"]
-    except (OSError, ValueError, KeyError) as exc:
-        st.error(f"Could not load saved evaluation metrics: {exc}")
-        return
+def render_model_performance(report, metrics_path):
+    support = report["split_support"]
+    equal_count = sum(row["visits"] for row in support["test_equal_counts"].values())
+    covered_count = sum(row["visits"] for row in support["test_covered"].values())
+    total_count = sum(row["visits"] for row in support["test_all"].values())
+    accuracy, balanced_accuracy, coverage = st.columns(3)
+    ensemble = report["models"]["ensemble"]
+    accuracy.metric(f"Ensemble accuracy · {equal_count:,} equal-count visits",
+                    f"{ensemble['equal_holdout_accuracy']:.2%}")
+    balanced_accuracy.metric(f"Ensemble balanced accuracy · {covered_count:,} covered visits",
+                             f"{ensemble['balanced_accuracy']:.2%}")
+    coverage.metric("Held-out visits with a known feature", f"{report['test_symptom_coverage']:.2%}")
+    st.caption(
+        f"Equal-count accuracy is the share of correct predictions across "
+        f"{report['equal_holdout_visits_per_class']:,} visits per class. Balanced accuracy is the "
+        f"mean of the three class recalls across all {covered_count:,} covered visits. "
+        f"The test split contained {total_count:,} visits before filtering for coverage."
+    )
 
-    st.caption(f"Saved from the training run in {metrics_path.relative_to(ROOT).as_posix()}. "
-               "Running a case does not recalculate these results.")
-    features, overlap, size = st.columns(3)
-    features.metric("Active symptom features", report["features_active_in_fit"])
-    overlap.metric("Train/test patient overlap", report["patient_overlap"])
-    size.metric("Equal-count test visits", per_class * len(support["test_equal_counts"]))
-    st.caption(f"The equal-count test has {per_class} held-out visits per class. "
-               "Balanced accuracy averages class recall across the full covered holdout.")
-    st.dataframe([{"Model": key, "Equal-count test accuracy": f"{value['equal_holdout_accuracy']:.2%}",
-                   "Balanced accuracy": f"{value['balanced_accuracy']:.2%}",
-                   "Influenza recall": f"{value['by_class']['influenza']['recall']:.2%}"}
-                  for key, value in models.items()], hide_index=True)
-    with st.expander("Cohort and split details"):
-        st.caption(f"{report['linked_visits']:,} labeled visits from {report['linked_patients']:,} patients. "
-                   f"{report['train_patients']:,} training and {report['test_patients']:,} test patients.")
-        st.dataframe([{"Diagnosis group": label,
-                       "Unique training visits": support["train_unique_visits"][label]["visits"],
-                       "Training visits after resampling": support["train_fitted"][label]["visits"],
-                       "Covered test visits": covered["visits"]}
-                      for label, covered in support["test_covered"].items()], hide_index=True)
+    model_names = {**MODEL_NAMES, "ensemble": "Majority-vote ensemble",
+                   "majority_baseline": "Always predict the majority class"}
+    st.dataframe([
+        {"Model": model_names.get(key, key),
+         "Equal-count accuracy": f"{value['equal_holdout_accuracy']:.2%}",
+         "Balanced accuracy": f"{value['balanced_accuracy']:.2%}",
+         "Influenza recall": f"{value['by_class']['influenza']['recall']:.2%}",
+         "Other respiratory recall": f"{value['by_class']['other_acute_respiratory_infection']['recall']:.2%}",
+         "Other-condition recall": f"{value['by_class']['other_billed_condition']['recall']:.2%}"}
+        for key, value in report["models"].items()
+    ], hide_index=True)
+    st.caption(f"Saved from training in {metrics_path.relative_to(ROOT).as_posix()}. "
+               "Each live case uses the fitted models. This table reports the held-out evaluation.")
     with st.expander("Saved metrics JSON"):
         st.json(report, expanded=False)
+
+
+def render_data_and_training(report):
+    st.subheader("MIMIC-IV-ED 2.2")
+    st.markdown(
+        "The full dataset pairs triage chief complaints with the first-listed ED diagnosis code. "
+        "The open demo helped check the joins, but its 221 eligible visits from 63 patients "
+        "contained zero influenza-coded visits. The full release supports training and testing all three classes. "
+        "[PhysioNet dataset](https://physionet.org/content/mimic-iv-ed/2.2/)"
+    )
+    st.markdown(
+        "**Three target labels.** Influenza includes first-listed influenza codes. "
+        "Other acute respiratory infection includes codes such as common cold, acute bronchitis, and pneumonia. "
+        "Other condition contains the remaining first-listed codes. "
+        "Each model predicts one of these billing-code groups from the symptom features."
+    )
+    if report is None:
+        return
+
+    cohort, features, overlap = st.columns(3)
+    cohort.metric("Labeled visits", f"{report['linked_visits']:,}")
+    features.metric("Symptom features used in training",
+                    f"{report['features_active_in_fit']:,} of {report['features_configured']:,}")
+    overlap.metric("Patients in both splits", report["patient_overlap"])
+    st.caption(
+        f"The analysis cohort includes {report['linked_patients']:,} patients. "
+        f"The 70/30 patient split assigned {report['train_patients']:,} patients to training "
+        f"and {report['test_patients']:,} to the holdout. Each patient's visits stay together. "
+        f"Resampling then gave each class {report['resampled_training_visits_per_class']:,} training examples."
+    )
+    support = report["split_support"]
+    st.dataframe([
+        {"Label": title, "Labeled visits": support["all_linked"][label]["visits"],
+         "Unique training visits": support["train_unique_visits"][label]["visits"],
+         "Resampled training examples": support["train_fitted"][label]["visits"],
+         "Covered test visits": support["test_covered"][label]["visits"],
+         "Equal-count test visits": support["test_equal_counts"][label]["visits"]}
+        for label, title in DIAGNOSIS_GROUP_TITLES.items() if label in support["all_linked"]
+    ], hide_index=True)
+    st.caption("Influenza training examples include repeated visits. The equal-count test uses distinct held-out visits.")
+
+
+def render_archive_governance():
+    st.subheader("Catalog routing and enforcement")
+    st.markdown(
+        "The models vote on the diagnosis group. An influenza prediction opens a lookup in the saved medicine "
+        "catalog. Python selects the route and applies the confirmed manufacturer rule to catalog entries. "
+        "The MultiChain Stream Filter checks the audit fields and the Pakistan catalog requirement. "
+        "A future optional LLM could explain entries that passed those checks."
+    )
+    st.dataframe([
+        {"Catalog mode": "governed", "Lookup": "PK uses DRAP_PK. US uses FDA_US. Other has no regional route."},
+        {"Catalog mode": "comparison", "Lookup": "Uses GLOBAL_REFERENCE and records a comparison audit event."},
+        {"Catalog mode": "both", "Lookup": "Runs both lookups for the same model prediction and logs each separately."},
+    ], hide_index=True)
+    st.caption("ALLOW means the policy permits the lookup. The product list depends on the predicted group and the catalog rules.")
+    st.markdown(
+        "**Two streams on ClinicalGovernance.** `governance_rules` holds policy versions. "
+        "`governance_events` holds request and decision records, including the policy transaction ID. "
+        "Raw case descriptions and PDFs stay off-chain."
+    )
+    st.markdown(
+        "| Version | Transaction prefix | Change |\n"
+        "| --- | --- | --- |\n"
+        "| 1 | `0ad547985efd` | Added `AUDIT-MINIMUM-DATA` and required `DRAP_PK` for Pakistan lookups. |\n"
+        "| 2 | `1adf30ddbf13` | Added `PK-MANUFACTURER` with `check.equals = ARSONS`. |\n"
+        "| 3 | `a639cfee7ee8` | Removed the manufacturer restriction and kept both baseline rules. |"
+    )
+    st.caption("These are the original three versions. Use MultiChain streams to check the latest confirmed policy.")
+
+
+def render_exam_walkthrough():
+    st.subheader("Show the effect of the Pakistan manufacturer rule")
+    st.markdown("""
+1. In **Run case**, choose **PK** and **both**, then click **Run seasonal flu example**. With the unrestricted baseline, the Pakistan panel shows five oseltamivir products and the international panel shows four active ingredients.
+2. Under **Model outputs**, expand **View scores** for any classifier. Show the prediction and the three class values.
+3. In **Policy editor → Rule text**, enter `For Pakistan, only show products from Arsons.` Click **Preview text rule**. Show the proposed `PK-MANUFACTURER` check and version, tick **I approve this policy update**, then click **Approve and publish**. Use **Check confirmation** to see when it is active.
+4. Run the same seasonal flu example again. The Pakistan panel shows Arsomivir. The ensemble vote and the four international references stay the same.
+5. In **MultiChain streams**, click **Read latest stream items**. In `governance_rules`, expand `data → json → rules` to show the new check. Match its outer `txid` to `data.json.policy_txid` in a new `governance_events` entry.
+6. To restore the unrestricted baseline, use **Policy editor → Rule JSON → Apply master → Preview JSON rule**. Review and publish the proposed new version, check confirmation, then rerun the same case.
+""")
+    st.caption("If the starting policy already has a manufacturer restriction, restore the master before step 1.")
+    st.markdown(
+        "To show the editor's validation, preview `Require an eligibility field before lookup.` "
+        "The editor explains that it needs a coded check and disables **Approve and publish**."
+    )
+
+
+def render_archive_commands():
+    try:
+        report_text = (ROOT / "REPORT.md").read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        st.info("Open REPORT.md in the repository for the exam commands.")
+        return
+
+    sections = dict(re.findall(r"^### ([^\n]+)\n(.*?)(?=^#{1,3} |\Z)", report_text, re.MULTILINE | re.DOTALL))
+    for heading in ("Start and stop Streamlit", "Start the existing MultiChain node", "View streams from CMD"):
+        st.subheader(heading)
+        body = sections.get(heading, "").strip()
+        if body:
+            st.markdown(body)
+        else:
+            st.info("See REPORT.md for the commands in this section.")
 
 
 cases, editor, streams, archive = st.tabs(("Run case", "Policy editor", "MultiChain streams", "Archive"))
@@ -356,9 +457,24 @@ with editor:
 with streams:
     render_streams()
 with archive:
-    performance, statuses = st.tabs(("Model performance", "Symptom statuses"))
+    performance, training, statuses, governance, walkthrough, commands = st.tabs((
+        "Model performance", "Data & training", "Symptom statuses",
+        "Governance", "Exam walkthrough", "Commands",
+    ))
+    evaluation = None
     with performance:
-        render_archive()
+        st.subheader("Held-out model results")
+        metrics_path = MODEL_DIR / "metrics.json"
+        try:
+            report = json.loads(metrics_path.read_text(encoding="utf-8"))
+            render_model_performance(report, metrics_path)
+            evaluation = report
+        except FileNotFoundError:
+            st.info("The saved evaluation file is unavailable in this checkout.")
+        except (OSError, KeyError, TypeError, ValueError) as exc:
+            st.error(f"Could not load saved evaluation metrics: {exc}")
+    with training:
+        render_data_and_training(evaluation)
     with statuses:
         st.dataframe([
             {"Status": "present", "Meaning": "Reported for the person being assessed.",
@@ -372,3 +488,14 @@ with archive:
         ], hide_index=True)
         st.caption("Prediction requires at least two distinct symptoms marked present that the fitted models can use. "
                    "Random Forest, SVM, and Gradient Boosting then vote on the diagnosis label.")
+        st.markdown(
+            "The vocabulary matcher assigns these statuses. DistilBERT and BioBERT provide optional text annotations "
+            "for review. In the fictional family-story PDF, the sister's symptoms are marked as other_person. "
+            "The speaker's denied cough and possible chills leave too few confirmed features for a vote."
+        )
+    with governance:
+        render_archive_governance()
+    with walkthrough:
+        render_exam_walkthrough()
+    with commands:
+        render_archive_commands()

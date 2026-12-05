@@ -12,6 +12,8 @@ Open [the local demo](http://127.0.0.1:8501). Use the [sample symptom PDF](outpu
 
 > I have fever, cough and body aches.
 
+Open **Archive** for the saved model results, cohort and training details, symptom status examples, governance history, and a short exam walkthrough. **Archive → Commands** shows the Streamlit startup and shutdown steps and the MultiChain commands from this report.
+
 ### Show the Pakistan rule and compare catalogs
 
 1. In a second terminal, run `python -m clinical_lab.governance status`. Point to the active policy version and transaction ID, then show `PK-MEDICINE-CATALOG` and its required catalog ID, `DRAP_PK`. If the node is stopped, follow [Restart and reproduce](#restart-and-reproduce). For the five-product baseline, check that no `PK-MANUFACTURER` restriction is active.
@@ -77,7 +79,7 @@ Balancing gives each class equal influence during training and evaluation. The c
 
 An ensemble tie counts as an incorrect prediction in the evaluation. The live app also abstains with fewer than two supported symptoms.
 
-The training script saves the full evaluation, including raw accuracy on the original class mix, to `models/ed22_balanced/metrics.json`. In the browser, **Archive → Model performance** reads that file and shows the held-out results, patient split, and class counts. Running a new case uses the trained models and leaves the archived scores unchanged. To reproduce the run, use:
+The training script saves the full evaluation, including raw accuracy on the original class mix, to `models/ed22_balanced/metrics.json`. In the browser, **Archive → Model performance** reads that file and shows the held-out results. **Archive → Data & training** shows the patient split and class counts. Running a new case uses the trained models and leaves the archived scores unchanged. To reproduce the run, use:
 
 ```powershell
 python -m clinical_lab.train --ed-root ..\mimic-iv-ed-2.2
@@ -135,7 +137,7 @@ The dedicated **ClinicalGovernance** chain uses localhost RPC **6488** and netwo
 
 1. In the browser, open **MultiChain streams → Read latest stream items → governance_rules**. Expand the items with the key `clinical-ai`.
 2. In each item, expand `data → json`. Point to `bundle_id`, `version`, and `rules`. Find the relevant `rule_id`, then expand its `applies_to` and `check` objects. In version 2, show `PK-MANUFACTURER` with `check.equals = ARSONS`. In version 3, show that the two baseline rule IDs remain and the manufacturer rule is absent.
-3. Check the outer `confirmations` and `txid`. All three bundles were published with `status: active`. The app uses the highest confirmed active version, verified as version 3 for this demo. The earlier records remain in the stream as history.
+3. Check the outer `confirmations` and `txid`. All three bundles were published with `status: active`. The app uses the highest confirmed active version. Check the stream on exam day to see whether a newer version is active. The earlier records remain in the stream as history.
 4. To show which policy a lookup used, open **governance_events** and match the event's `data.json.policy_txid` to the rule item's outer `txid`. A new lookup uses the latest confirmed policy. Old events keep their original references.
 
 ### View streams from CMD
@@ -155,7 +157,9 @@ The rules commands show up to 10 items. The `liststreamkeyitems` command shows o
 
 [MultiChain stream API](https://www.multichain.com/developers/json-rpc-api/)
 
-**How Pakistan rules apply.** The examiner selects `PK` in the Country dropdown or passes `--country PK`. The [classroom policy](policies/classroom_rules.json) contains `PK-MEDICINE-CATALOG`, a project rule that restricts a governed Pakistan lookup to `DRAP_PK`. Setup publishes this rule bundle to MultiChain. At runtime the app reads the confirmed policy, checks it against the route, and records the policy transaction ID with the decision. The Stream Filter checks that the Pakistan lookup event uses the required catalog ID. HHS, GDPR and PM&DC references inform the separate minimum-data audit rule.
+### Pakistan catalog routing
+
+The examiner selects `PK` in the Country dropdown or passes `--country PK`. The [classroom policy](policies/classroom_rules.json) contains `PK-MEDICINE-CATALOG`, a project rule that restricts a governed Pakistan lookup to `DRAP_PK`. Setup publishes this rule bundle to MultiChain. At runtime the app reads the confirmed policy, checks it against the route, and records the policy transaction ID with the decision. The Stream Filter checks that the Pakistan lookup event uses the required catalog ID. HHS, GDPR and PM&DC references inform the separate minimum-data audit rule.
 
 ### How governance rules are interpreted
 
@@ -232,13 +236,15 @@ The two streams live on the existing Windows chain `ClinicalGovernance`. `govern
 
 **Locking and restarting.** Windows+L locks the session and leaves the apps running while the laptop stays awake. Sleep or hibernation can pause service until the laptop wakes. Signing out, shutting down, or rebooting means you should check the processes and start any that stopped. The confirmed stream items and filter approval are stored with the chain. When you reuse the same chain and data directory, you do not need to republish them. If a write was still pending when power was lost, check its transaction ID before submitting it again. [Windows lock and sign-out](https://support.microsoft.com/en-us//accounts-billing/security/user-account-access-in-windows), [Windows power states](https://learn.microsoft.com/en-us/windows/win32/power/system-power-states), [MultiChain data streams](https://www.multichain.com/developers/data-streams/)
 
-If the existing node is stopped, start it in a separate CMD window from the repository root:
+### Start the existing MultiChain node
+
+If the node is stopped, start it in a separate CMD window from the repository root:
 
 ```bat
 ..\multichain-windows-2.3.3\multichaind.exe ClinicalGovernance -rpcbind=127.0.0.1 -rpcallowip=127.0.0.1
 ```
 
-In a second window, use the [CMD chain and stream checks](#view-streams-from-cmd). From the repository root, run `python -m clinical_lab.governance status` to see the active policy version.
+In a second window, use the commands under **View streams from CMD** to verify that the node responds. From the repository root, run `python -m clinical_lab.governance status` to see the active policy version.
 
 ### Start and stop Streamlit
 
@@ -267,6 +273,8 @@ Stop-Process -Id 12345
 ```
 
 These steps manage the Streamlit app on port `8501`. MultiChain runs separately on RPC port `6488`.
+
+### Sample cases and fresh setup
 
 Leave the Streamlit window open. Open [the browser app](http://127.0.0.1:8501) to paste a prompt or upload a PDF. The [sample index](samples/README.md) links to matching PDFs and text prompts with observed model outputs. For a second Pakistan catalog demonstration, select **Country → PK** and **Catalog mode → both**, then click **Run seasonal flu example**. This runs the fictional **Winter bus commute** case. For other ensemble groups, the results panel explains why the flu catalog is empty.
 

@@ -16,7 +16,7 @@ Open [the local demo](http://127.0.0.1:8501). Use the [sample symptom PDF](outpu
 
 1. In a second terminal, run `python -m clinical_lab.governance status`. Point to the active policy version and transaction ID, then show `PK-MEDICINE-CATALOG` and its required catalog ID, `DRAP_PK`. If the node is stopped, follow [Restart and reproduce](#restart-and-reproduce). For the five-product baseline, check that no `PK-MANUFACTURER` restriction is active.
 2. In the browser, paste the prompt **or** upload the PDF. Choose **Country → PK**, **Catalog mode → both**, and click **Run case**. Use the same input for both modes so only catalog selection changes.
-3. Under **Model outputs**, point to the three classifier votes and the ensemble's **Influenza group** result.
+3. Under **Model outputs**, point to each classifier's vote. Click **View scores** in a model's **Class scores (JSON)** cell to expand its unrounded values for all three diagnosis groups. Random Forest and Gradient Boosting show model probability estimates. The linear SVM shows decision scores, where the highest score wins. The ensemble decides by majority vote.
 4. Under **Regional and comparison results**, compare the two panels. The **Pakistan governed** result has decision `ALLOW` and uses `DRAP_PK`. It lists Arsomivir, Ozenta, Oslem, Oselvir, and Mediosta, five product listings for oseltamivir. The **international comparison** has decision `COMPARISON` and uses `GLOBAL_REFERENCE`, which lists four active ingredients: oseltamivir, baloxavir marboxil, zanamivir, and peramivir. Compare the catalog source and active ingredient as well as the names. The comparison skips the Pakistan catalog rule for that lookup. Privacy checks and audit logging still apply.
 5. Expand **Governance policy and agent messages**. Show the policy transaction ID and the separate request and result transaction IDs for each mode. To show two individual runs, keep `PK` and the same case, run once with **governed**, then switch only the mode to **comparison**.
 6. If Sir asks for a rejection test, run `python -m clinical_lab.governance test-filter` in the second terminal. Point to `CATALOG_NOT_ALLOWED` for the attempted Pakistan lookup using the global catalog.
@@ -77,7 +77,7 @@ Balancing gives each class equal influence during training and evaluation. The c
 
 An ensemble tie counts as an incorrect prediction in the evaluation. The live app also abstains with fewer than two supported symptoms.
 
-The full metrics, including raw accuracy on the original class mix, are in `models/ed22_balanced/metrics.json`. To reproduce the run, use:
+The training script saves the full evaluation, including raw accuracy on the original class mix, to `models/ed22_balanced/metrics.json`. The browser's **Archive** tab reads that file and shows the held-out results, patient split, and class counts. Running a new case uses the trained models and leaves the archived scores unchanged. To reproduce the run, use:
 
 ```powershell
 python -m clinical_lab.train --ed-root ..\mimic-iv-ed-2.2
@@ -102,13 +102,13 @@ Both neural checkpoints were exercised locally. On one synthetic case, the NER m
 
 ### What the PDF and NLP steps read
 
-The PDF upload is designed for fictional symptom reports with selectable text. Python's `pypdf` extracts the text, then the symptom agent processes it in the same way as a typed case. It matches symptom vocabulary and marks mentions such as negated symptoms or symptoms belonging to someone else. With the NLP checkbox enabled, the local symptom tagger proposes spans and frozen BioBERT can suggest aliases. The approved vocabulary matcher supplies the classifier features. The PDF path has no OCR or structured prescription reader. A text-based prescription could be extracted as plain text, but the app has no workflow for identifying medications, doses, or directions and checking them against policy.
+The PDF upload is designed for fictional symptom reports with selectable text. Uploading a PDF immediately fills the editable description with text extracted by Python's `pypdf`. You can review or edit the description before clicking **Run case**. A different upload replaces the description. The symptom agent uses the displayed text to match symptom vocabulary and mark mentions such as negated symptoms or symptoms belonging to someone else. With the NLP checkbox enabled, the local symptom tagger proposes spans and frozen BioBERT can suggest aliases. The approved vocabulary matcher supplies the classifier features. The PDF path has no OCR or structured prescription reader. A text-based prescription could be extracted as plain text, but the app has no workflow for identifying medications, doses, or directions and checking them against policy.
 
 ## MultiChain governance
 
 The dedicated **ClinicalGovernance** chain uses localhost RPC **6488** and network port **6489**. MultiChain stores versions of the approved rules in `governance_rules` and compact decisions in `governance_events`. The app fetches the newest confirmed rule version for each case and updates the ignored `results/latest_governance.json`.
 
-**View both streams.** In the browser, open **View MultiChain streams**, click **Read latest stream items**, and choose a stream tab. Open a JSON item to see its transaction ID and data. In `governance_events`, compare the item's `policy_txid` with the transaction ID of the corresponding policy version in `governance_rules`. The viewer reads the existing chain without publishing a transaction.
+**View both streams.** In the browser, open the **MultiChain streams** tab, click **Read latest stream items**, and choose a stream tab. Open a JSON item to see its transaction ID and data. In `governance_events`, compare the item's `policy_txid` with the transaction ID of the corresponding policy version in `governance_rules`. The viewer reads the existing chain without publishing a transaction.
 
 ### Policy versions to show in the exam
 
@@ -118,7 +118,7 @@ The dedicated **ClinicalGovernance** chain uses localhost RPC **6488** and netwo
 | 2 | `1adf30ddbf13` | Kept the baseline rules and added `PK-MANUFACTURER`. Its check required `manufacturer_id = ARSONS` in the Pakistan catalog, so the governed lookup returned only the Arsons entry. |
 | 3 | `a639cfee7ee8` | Removed `PK-MANUFACTURER` and kept both baseline rules. All manufacturers in the saved Pakistan catalog became eligible again. |
 
-1. In the browser, open **View MultiChain streams → Read latest stream items → governance_rules**. Expand the items with the key `clinical-ai`.
+1. In the browser, open **MultiChain streams → Read latest stream items → governance_rules**. Expand the items with the key `clinical-ai`.
 2. In each item, expand `data → json`. Point to `bundle_id`, `version`, and `rules`. Find the relevant `rule_id`, then expand its `applies_to` and `check` objects. In version 2, show `PK-MANUFACTURER` with `check.equals = ARSONS`. In version 3, show that the two baseline rule IDs remain and the manufacturer rule is absent.
 3. Check the outer `confirmations` and `txid`. All three bundles were published with `status: active`. The app uses the highest confirmed active version, verified as version 3 for this demo. The earlier records remain in the stream as history.
 4. To show which policy a lookup used, open **governance_events** and match the event's `data.json.policy_txid` to the rule item's outer `txid`. A new lookup uses the latest confirmed policy. Old events keep their original references.
@@ -143,6 +143,8 @@ The rules commands show up to 10 items. The `liststreamkeyitems` command shows o
 **How Pakistan rules apply.** The examiner selects `PK` in the Country dropdown or passes `--country PK`. The [classroom policy](policies/classroom_rules.json) contains `PK-MEDICINE-CATALOG`, a project rule that restricts a governed Pakistan lookup to `DRAP_PK`. Setup publishes this rule bundle to MultiChain. At runtime the app reads the confirmed policy, checks it against the route, and records the policy transaction ID with the decision. The Stream Filter checks that the Pakistan lookup event uses the required catalog ID. HHS, GDPR and PM&DC references inform the separate minimum-data audit rule.
 
 ### How governance rules are interpreted
+
+**How to explain it in the exam.** The model predicts the diagnosis group. Governance controls which medicine references the app can show. A future optional LLM could explain the references that passed those rules. Python and the MultiChain Stream Filter would still enforce the supported rules.
 
 The governance component reads structured JSON. Python validates the recognized rule IDs and their expected checks, selects the catalog by country and mode, and applies a supported manufacturer restriction to its catalog entries. The deployed JavaScript Stream Filter separately enforces the audit record shape and the Pakistan catalog requirement on `governance_events`. The filter checks each audit item. Its code does not interpret prose or load new rule documents from `governance_rules`. The NLP component processes case text, while policy `sources` fields are citations for people to read.
 
@@ -181,6 +183,23 @@ View the active policy or rerun the filter checks:
 python -m clinical_lab.governance status
 python -m clinical_lab.governance test-filter
 ```
+
+### Propose a manufacturer rule in the browser
+
+1. On **Run case**, select **PK** and **both**, then click **Run seasonal flu example** to see the baseline. With no manufacturer restriction, the Pakistan panel has five products and the comparison panel has four ingredients.
+2. Open **Policy editor**. Enter `For Pakistan, only show products from Arsons.` in **Rule text**, then click **Preview text rule**. Show the current versus proposed manufacturer and expand the JSON. The draft adds `PK-MANUFACTURER`, scoped to `DRAP_PK`, with `check.equals = ARSONS`. Note the current and proposed version numbers.
+3. Tick **I approve this policy update** and click **Approve and publish**. Show the transaction ID. If it is pending, use **Check confirmation**. Once confirmed, open **MultiChain streams → Read latest stream items → governance_rules** and match the transaction ID to the new JSON record.
+4. Rerun the same fictional case with **PK** and **both**. The governed Pakistan panel shows only Arsomivir. The same classifier vote and four comparison ingredients remain.
+5. Restore the unrestricted setting through the same review flow with `For Pakistan, allow all catalog manufacturers.` After confirmation the Pakistan panel shows all five products again.
+6. As an unsupported example, enter `Require an eligibility field before lookup.` in **Rule text** and click **Preview text rule**. The editor explains its supported rule type and disables publication.
+
+For JSON input, open **Policy editor → Rule JSON**. Paste one of the [sample policy files](samples/policies/README.md) or select it with **Upload policy JSON**. The upload fills the editable **Policy JSON** box. Review the contents and click **Preview JSON rule**:
+
+- [Add Arsons](samples/policies/add_arsons_manufacturer.json) adds `PK-MANUFACTURER`. Once Arsons is active, [Change to Hilton](samples/policies/change_to_hilton_manufacturer.json) replaces it with `HILTON`. To test another supported manufacturer, edit `check.equals` in the single-rule JSON. To run a US case, choose **Run case → Country → US**. The app already uses `FDA_US` for the governed US route. The `country_code` in `PK-MEDICINE-CATALOG` defines the baseline rule's scope.
+- [Unsupported eligibility rule](samples/policies/unsupported_require_eligibility.json) shows a message that the rule needs a coded check and tests. **Approve and publish** stays disabled.
+- [Version 3 master bundle](samples/policies/master_v3.json) contains the JSON exported from confirmed transaction `a639cfee7ee8cb46d1f159a0cf073a27b7c96eb159efaea07fe5bb9a2065cf21`. After a manufacturer restriction has been confirmed, click **Apply master** to fill the **Policy JSON** box with version 3. You can also paste or upload the master file. Click **Preview JSON rule**, approve and publish, then check confirmation. The preview shows source v3 and the next version based on the current chain. The earlier v3 record remains part of the history. If the current policy already matches, the editor reports that no update is needed.
+
+The editor converts supported text or JSON into the next version of the existing manufacturer policy. A complete bundle must retain the current baseline rules and policy metadata. The approval action publishes using the local node's configured publishing wallet. It checks the base policy again immediately before submitting. A stale preview or an unconfirmed policy update requires checking the stream and previewing again. The free-form input stays in the browser session's app state. The published item contains validated policy JSON.
 
 ### Publish a supported policy update
 

@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "bundle_id": "CLINICAL-AI-GOVERNANCE",
+  "version": 3,
+  "status": "active",
+  "purpose": "Classroom demonstration of source-traced governance controls",
+  "rules": [
+    {
+      "rule_id": "AUDIT-MINIMUM-DATA",
+      "version": 1,
+      "sources": [
+        {
+          "authority": "US Department of Health and Human Services",
+          "provision": "45 CFR 164.502(b) and 164.514(d)",
+          "url": "https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/minimum-necessary-requirement/index.html",
+          "summary": "Where the minimum necessary standard applies, limit use, disclosure, or requests for protected health information to what is necessary for the purpose."
+        },
+        {
+          "authority": "European Union",
+          "provision": "Regulation (EU) 2016/679, Article 5(1)(c)",
+          "url": "https://eur-lex.europa.eu/eli/reg/2016/679",
+          "summary": "Limit personal data to what is necessary for the purposes of processing."
+        },
+        {
+          "authority": "Pakistan Medical and Dental Council",
+          "provision": "2 March 2026 announcement of revised Code of Ethics, page 1",
+          "url": "https://pmdc.pk/Documents/press/PM%26DC%20REINFORCES%20ETHICS%20AND%20PATIENT%20SAFETY%20WITH%20LANDMARK%20REFORMS.pdf",
+          "summary": "PM&DC identified patient confidentiality and informed consent as central to the revised Code of Ethics."
+        }
+      ],
+      "applies_to": {
+        "stream": "governance_events"
+      },
+      "check": {
+        "type": "allow_fields_only",
+        "allowed_fields": [
+          "schema_version",
+          "event_type",
+          "demo_run_id",
+          "country_code",
+          "catalog_id",
+          "policy_txid",
+          "decision",
+          "reason_code"
+        ],
+        "reason_code": "UNAPPROVED_AUDIT_FIELD"
+      },
+      "interpretation": "Allow only typed governance metadata. Use a generated demo run ID with no patient link. Keep raw prompts, documents, diagnosis outputs, and identifiers out of the stream."
+    },
+    {
+      "rule_id": "PK-MEDICINE-CATALOG",
+      "version": 1,
+      "sources": [
+        {
+          "authority": "Drug Regulatory Authority of Pakistan",
+          "provision": "Updated Database of Pharmaceutical and Biological Drug Product",
+          "url": "https://www.dra.gov.pk/news_updates/regulatory_updates/updated-database-of-pharmaceutical-and-biological-drug-product/",
+          "summary": "DRAP provides registration data for products in Pakistan and describes the database as a reference."
+        }
+      ],
+      "applies_to": {
+        "stream": "governance_events",
+        "event_type": "CATALOG_LOOKUP",
+        "country_code": "PK"
+      },
+      "required_fields_on_event_type": [
+        "country_code"
+      ],
+      "check": {
+        "type": "require_field_value",
+        "field": "catalog_id",
+        "equals": "DRAP_PK",
+        "missing_reason_code": "MISSING_REQUIRED_FIELD",
+        "mismatch_reason_code": "CATALOG_NOT_ALLOWED"
+      },
+      "interpretation": "Pakistan-mode lookups use the DRAP catalog. The application verifies catalog entries and provenance off-chain. Region selection is a classroom policy derived from the project brief."
+    }
+  ]
+}

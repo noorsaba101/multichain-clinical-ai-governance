@@ -1,0 +1,11 @@
+{
+  "rule_id": "REQUIRE-ELIGIBILITY",
+  "applies_to": {
+    "stage": "case_intake"
+  },
+  "check": {
+    "type": "require_field",
+    "field": "eligibility"
+  },
+  "interpretation": "Require an eligibility field before the lookup."
+}

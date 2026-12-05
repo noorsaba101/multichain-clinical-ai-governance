@@ -1,0 +1,134 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import Mock, patch
+
+from clinical_lab import governance as grc
+from clinical_lab.policy_editor import CLEAR_EXAMPLE, RESTRICT_EXAMPLE, draft_manufacturer_rule, parse_manufacturer_rule
+
+
+class PolicyEditorTests(TestCase):
+    def setUp(self):
+        self.active = {**json.loads(grc.POLICY_FILE.read_text(encoding="utf-8")), "status": "active", "version": 3}
+        self.base_txid = "a" * 64
+        self.rpc = Mock()
+        self.records = [{"txid": self.base_txid, "confirmations": 1, "data": {"json": self.active}}]
+        self.rpc.call.side_effect = self.rpc_call
+        self.calls = []
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        lock = patch.object(grc, "POLICY_WRITE_LOCK", Path(temporary.name) / "policy.lock")
+        lock.start()
+        self.addCleanup(lock.stop)
+
+    def rpc_call(self, method, *params):
+        self.calls.append((method, params))
+        if method == "liststreams":
+            return [{"filters": [{"name": grc.FILTER}]}]
+        if method == "getfiltercode":
+            return grc.FILTER_FILE.read_text(encoding="utf-8")
+        if method == "liststreamkeyitems":
+            return self.records
+        if method == "publish":
+            self.records.append({"txid": "b" * 64, "confirmations": 0, "data": params[-1]})
+            return "b" * 64
+        self.fail(f"Unexpected RPC call {method}")
+
+    def test_parser_accepts_known_manufacturers_and_rejects_new_rules(self):
+        self.assertEqual(parse_manufacturer_rule(RESTRICT_EXAMPLE), "ARSONS")
+        self.assertEqual(parse_manufacturer_rule(" For Pakistan only show products from High-Q Pharmaceuticals. "), "HIGH_Q")
+        self.assertEqual(parse_manufacturer_rule(CLEAR_EXAMPLE), "ANY")
+        for text in ("Require an eligibility field before lookup.", "For Pakistan, only show products from Arsons and Hilton.",
+                     "For Pakistan, only show products from Unknown Pharma."):
+            with self.subTest(text=text), self.assertRaises(grc.GovernanceError):
+                parse_manufacturer_rule(text)
+
+    def test_preview_is_read_only_and_published_policy_model_is_retained_until_confirmation(self):
+        draft = draft_manufacturer_rule(self.rpc, RESTRICT_EXAMPLE)
+        self.assertEqual((draft["base_txid"], draft["base_version"], draft["previous"], draft["manufacturer"]),
+                         (self.base_txid, 3, "ANY", "ARSONS"))
+        self.assertEqual(draft["bundle"]["version"], 4)
+        self.assertNotIn("publish", [method for method, _ in self.calls])
+        self.assertEqual(grc.submit_policy_update(self.rpc, draft["bundle"], expected_txid=draft["base_txid"]), "b" * 64)
+        self.assertEqual(grc.latest_policy(self.rpc)[0], self.base_txid)
+        with self.assertRaisesRegex(grc.GovernanceError, "awaiting confirmation"):
+            grc.submit_policy_update(self.rpc, draft["bundle"], expected_txid=self.base_txid)
+        self.assertEqual(sum(method == "publish" for method, _ in self.calls), 1)
+
+        self.records[-1]["confirmations"] = 1
+        policy = grc.latest_policy(self.rpc)[1]
+        self.assertEqual([item["product"] for item in grc.catalog_reference("DRAP_PK", "influenza", policy)["reference_items"]],
+                         ["Arsomivir"])
+        self.assertEqual(len(grc.catalog_reference("GLOBAL_REFERENCE", "influenza", policy)["reference_items"]), 4)
+        clear = draft_manufacturer_rule(self.rpc, CLEAR_EXAMPLE)
+        self.assertEqual((clear["previous"], clear["manufacturer"]), ("ARSONS", "ANY"))
+        self.assertNotIn("PK-MANUFACTURER", grc.check_policy(clear["bundle"]))
+
+    def test_stale_preview_and_malformed_draft_do_not_publish(self):
+        draft = draft_manufacturer_rule(self.rpc, RESTRICT_EXAMPLE)
+        advanced = {**self.active, "version": 4}
+        self.records.append({"txid": "c" * 64, "confirmations": 1, "data": {"json": advanced}})
+        with self.assertRaisesRegex(grc.GovernanceError, "changed after the preview"):
+            grc.submit_policy_update(self.rpc, draft["bundle"], expected_txid=self.base_txid)
+        with self.assertRaisesRegex(grc.GovernanceError, "Invalid policy bundle"):
+            grc.submit_policy_update(self.rpc, {"version": 5}, expected_txid="c" * 64)
+        self.assertNotIn("publish", [method for method, _ in self.calls])
+
+    def test_json_add_replace_and_restore_master_as_next_version(self):
+        samples = grc.ROOT / "samples/policies"
+        master_text = (samples / "master_v3.json").read_text(encoding="utf-8")
+        master = json.loads(master_text)
+        self.records[0]["data"]["json"] = master
+        with self.assertRaisesRegex(grc.GovernanceError, "already has this manufacturer"):
+            draft_manufacturer_rule(self.rpc, master_text, input_format="json")
+
+        add = draft_manufacturer_rule(
+            self.rpc, (samples / "add_arsons_manufacturer.json").read_text(encoding="utf-8"), input_format="json"
+        )
+        self.assertEqual((add["previous"], add["manufacturer"], add["bundle"]["version"]), ("ANY", "ARSONS", 4))
+        self.records.append({"txid": "b" * 64, "confirmations": 1, "data": {"json": add["bundle"]}})
+
+        replace = draft_manufacturer_rule(
+            self.rpc, (samples / "change_to_hilton_manufacturer.json").read_text(encoding="utf-8"), input_format="json"
+        )
+        self.assertEqual((replace["previous"], replace["manufacturer"], replace["bundle"]["version"]),
+                         ("ARSONS", "HILTON", 5))
+        self.records.append({"txid": "c" * 64, "confirmations": 1, "data": {"json": replace["bundle"]}})
+        restore = draft_manufacturer_rule(self.rpc, master_text, input_format="json")
+        self.assertEqual(restore["restore_version"], 3)
+        self.assertEqual(restore["base_txid"], "c" * 64)
+        self.assertEqual(restore["bundle"], {**master, "version": 6})
+        self.assertNotIn("publish", [method for method, _ in self.calls])
+
+    def test_json_rejects_an_uncoded_rule_and_baseline_changes(self):
+        samples = grc.ROOT / "samples/policies"
+        unsupported = (samples / "unsupported_require_eligibility.json").read_text(encoding="utf-8")
+        with self.assertRaisesRegex(grc.GovernanceError, "needs a coded check"):
+            draft_manufacturer_rule(self.rpc, unsupported, input_format="json")
+        with self.assertRaisesRegex(grc.GovernanceError, "occurs more than once"):
+            draft_manufacturer_rule(self.rpc, '{"rule_id": "PK-MANUFACTURER", "rule_id": "OTHER"}', input_format="json")
+
+        edited = json.loads((samples / "master_v3.json").read_text(encoding="utf-8"))
+        self.records[0]["data"]["json"] = json.loads(json.dumps(edited))
+        edited["rules"][0]["check"]["allowed_fields"].append("eligibility")
+        with self.assertRaisesRegex(grc.GovernanceError, "retain the current baseline"):
+            draft_manufacturer_rule(self.rpc, json.dumps(edited), input_format="json")
+        self.assertNotIn("publish", [method for method, _ in self.calls])
+
+    def test_json_explains_country_scope_edits_without_publishing(self):
+        edited = json.loads((grc.ROOT / "samples/policies/master_v3.json").read_text(encoding="utf-8"))
+        pk_rule = next(rule for rule in edited["rules"] if rule["rule_id"] == "PK-MEDICINE-CATALOG")
+        pk_rule["applies_to"]["country_code"] = "US"
+        with self.assertRaisesRegex(grc.GovernanceError, "choose US in Run case"):
+            draft_manufacturer_rule(self.rpc, json.dumps(edited), input_format="json")
+        self.assertNotIn("publish", [method for method, _ in self.calls])
+        self.assertEqual(grc.route("US", False), ("FDA_US", "ALLOW"))
+
+    def test_local_policy_writer_lock_blocks_a_second_submission(self):
+        with grc.policy_write_lock():
+            with self.assertRaisesRegex(grc.GovernanceError, "Another local policy update"):
+                with grc.policy_write_lock():
+                    self.fail("The second writer acquired the lock.")
+        with grc.policy_write_lock():
+            pass

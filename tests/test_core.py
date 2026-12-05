@@ -1,5 +1,6 @@
 import copy
 import json
+from types import SimpleNamespace
 import unittest
 
 import numpy as np
@@ -43,8 +44,42 @@ class ModelTests(unittest.TestCase):
         agent = PredictionAgent.__new__(PredictionAgent)
         result = agent.predict([], case_text="I measured 99 °C.")
         self.assertEqual(result["ensemble"], "abstain")
+        self.assertEqual(result["class_scores"], {})
         self.assertEqual(result["reason"], "temperature_units_need_confirmation")
         self.assertIn("Recheck", case_guidance(result)["explanation"])
+
+    def test_prediction_reports_each_models_own_class_order_and_scores(self):
+        flu, respiratory, other = CLASSES
+        agent = PredictionAgent.__new__(PredictionAgent)
+        agent.indices = np.array([0, 1, 3])
+        agent.models = {
+            "random_forest": SimpleNamespace(
+                classes_=[other, flu, respiratory],
+                predict=lambda _: [flu],
+                predict_proba=lambda _: [[.1, .7, .2]],
+            ),
+            "svm": SimpleNamespace(
+                classes_=[respiratory, other, flu],
+                predict=lambda _: [respiratory],
+                decision_function=lambda _: [[1.2, -.8, -.4]],
+            ),
+            "gradient_boosting": SimpleNamespace(
+                classes_=[flu, respiratory, other],
+                predict=lambda _: [flu],
+                predict_proba=lambda _: [[.9, .08, .02]],
+            ),
+        }
+        result = agent.predict([0, 1])
+        self.assertEqual(result["model_outputs"], {
+            "random_forest": flu, "svm": respiratory, "gradient_boosting": flu,
+        })
+        self.assertEqual(result["class_scores"], {
+            "random_forest": {"probabilities": {other: .1, flu: .7, respiratory: .2}},
+            "svm": {"decision_scores": {respiratory: 1.2, other: -.8, flu: -.4}},
+            "gradient_boosting": {"probabilities": {flu: .9, respiratory: .08, other: .02}},
+        })
+        self.assertEqual(result["ensemble"], flu)
+        self.assertEqual(agent.predict([0])["class_scores"], {})
 
     def test_other_outcomes_and_abstentions_explain_the_next_step(self):
         outcomes = [

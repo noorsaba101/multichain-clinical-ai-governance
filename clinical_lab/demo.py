@@ -29,26 +29,30 @@ INTAKE_ALIASES = {
 IMPLAUSIBLE_CELSIUS = re.compile(r"\b(?:[6-9]\d|1[01]\d)(?:[.,]\d+)?\s*(?:[°º]\s*)?c(?:elsius)?\b", re.I)
 
 
+DIAGNOSIS_GROUP_TITLES = {
+    "influenza": "Influenza group",
+    "other_acute_respiratory_infection": "Other acute respiratory infection group",
+    "other_billed_condition": "Other condition group",
+}
+
+
 def case_guidance(prediction):
     label = prediction["ensemble"]
+    title = DIAGNOSIS_GROUP_TITLES.get(label, "No diagnosis group selected")
     if label == "influenza":
-        title = "Influenza group"
         explanation = "The model favored the influenza group. The catalog lists examples for clinician review."
     elif label == "other_acute_respiratory_infection":
-        title = "Other acute respiratory infection group"
         explanation = (
             "The model favored a broad respiratory infection group. Training labels in this group include "
             "the common cold, acute bronchitis, and pneumonia. The model predicts the group, so the cause remains uncertain."
         )
     elif label == "other_billed_condition":
-        title = "Other condition group"
         explanation = (
             "This is the catch-all group for emergency visits coded outside influenza and the selected acute respiratory infections. "
             "It includes many different labels, such as digestive conditions, injuries, and symptom-only codes. "
             "The cause remains uncertain."
         )
     else:
-        title = "No diagnosis group selected"
         explanation = {
             "fewer_than_two_supported_symptoms": "The input had too few symptoms the models could use.",
             "no_majority": "The models disagreed on the diagnosis group.",
@@ -121,14 +125,28 @@ class PredictionAgent:
 
     def predict(self, features, *, case_text=""):
         if IMPLAUSIBLE_CELSIUS.search(case_text):
-            return {"model_outputs": {}, "ensemble": ABSTAIN, "reason": "temperature_units_need_confirmation"}
+            return {"model_outputs": {}, "class_scores": {}, "ensemble": ABSTAIN,
+                    "reason": "temperature_units_need_confirmation"}
         supported = np.isin(self.indices, features)
         if int(supported.sum()) < 2:
-            return {"model_outputs": {}, "ensemble": ABSTAIN, "reason": "fewer_than_two_supported_symptoms"}
+            return {"model_outputs": {}, "class_scores": {}, "ensemble": ABSTAIN,
+                    "reason": "fewer_than_two_supported_symptoms"}
         vector = supported.astype(np.uint8).reshape(1, -1)
-        names = {name: str(model.predict(vector)[0]) for name, model in self.models.items()}
-        consensus = vote(names.values())
-        return {"model_outputs": names, "ensemble": consensus,
+        predictions = {}
+        class_scores = {}
+        for name, model in self.models.items():
+            predictions[name] = str(model.predict(vector)[0])
+            if hasattr(model, "predict_proba"):
+                score_type = "probabilities"
+                values = model.predict_proba(vector)[0]
+            else:
+                score_type = "decision_scores"
+                values = model.decision_function(vector)[0]
+            class_scores[name] = {
+                score_type: {str(label): float(value) for label, value in zip(model.classes_, values, strict=True)}
+            }
+        consensus = vote(predictions.values())
+        return {"model_outputs": predictions, "class_scores": class_scores, "ensemble": consensus,
                 "reason": "majority_vote" if consensus != ABSTAIN else "no_majority"}
 
 
@@ -176,7 +194,8 @@ class Coordinator:
         trace = ["coordinator → governance: confirmed policy fetched and request event published"]
         if all(request["decision"] == "DENY" for request in requests):
             matches, neural = [], []
-            prediction = {"model_outputs": {}, "ensemble": ABSTAIN, "reason": "no_configured_regional_catalog"}
+            prediction = {"model_outputs": {}, "class_scores": {}, "ensemble": ABSTAIN,
+                          "reason": "no_configured_regional_catalog"}
         else:
             matches, features, neural = self.symptoms.extract(text)
             trace += ["governance → symptom extraction: demo route approved",

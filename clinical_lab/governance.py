@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -19,10 +20,12 @@ RULES_STREAM = "governance_rules"
 EVENTS_STREAM = "governance_events"
 FILTER = "clinical_audit_rules"
 POLICY_KEY = "clinical-ai"
+POLICY_RULE_IDS = {"AUDIT-MINIMUM-DATA", "PK-MEDICINE-CATALOG", "PK-MANUFACTURER"}
 POLICY_FILE = ROOT / "policies/classroom_rules.json"
 FILTER_FILE = ROOT / "blockchain/governance_filter.js"
 CATALOG_FILE = ROOT / "config/catalogs.json"
 SNAPSHOT = ROOT / "results/latest_governance.json"
+POLICY_WRITE_LOCK = ROOT / "results/policy-write.lock"
 REGIONAL_CATALOGS = {"PK": "DRAP_PK", "US": "FDA_US"}
 AUDIT_FIELDS = {"schema_version", "event_type", "demo_run_id", "country_code",
                 "catalog_id", "policy_txid", "decision", "reason_code"}
@@ -82,7 +85,7 @@ def check_policy(bundle):
         raise GovernanceError("Invalid policy bundle identity or version.")
     rules = bundle.get("rules", [])
     by_id = {rule["rule_id"]: rule for rule in rules}
-    if set(by_id) - {"AUDIT-MINIMUM-DATA", "PK-MEDICINE-CATALOG", "PK-MANUFACTURER"} or len(by_id) != len(rules):
+    if set(by_id) - POLICY_RULE_IDS or len(by_id) != len(rules):
         raise GovernanceError("Unsupported or duplicate policy rules.")
     audit = by_id.get("AUDIT-MINIMUM-DATA", {})
     pk = by_id.get("PK-MEDICINE-CATALOG", {})
@@ -103,15 +106,23 @@ def check_policy(bundle):
     return by_id
 
 
-def latest_policy(rpc):
+def latest_policy(rpc, *, require_no_pending=False):
     # Governance rule updates are append-only; wait for a block before accepting a new version.
     items = rpc.call("liststreamkeyitems", RULES_STREAM, POLICY_KEY, False, 100)
     versions = {}
+    pending_versions = []
     for item in items:
-        if not item.get("valid", True) or item.get("confirmations", 0) < 1:
+        if not item.get("valid", True):
+            continue
+        is_confirmed = item.get("confirmations", 0) > 0
+        if not is_confirmed and not require_no_pending:
             continue
         bundle = item.get("data", {}).get("json", {})
-        if bundle.get("status") != "active":
+        if not isinstance(bundle, dict) or bundle.get("status") != "active":
+            continue
+        if not is_confirmed:
+            if type(bundle.get("version")) is int:
+                pending_versions.append(bundle["version"])
             continue
         check_policy(bundle)
         version = bundle["version"]
@@ -120,7 +131,10 @@ def latest_policy(rpc):
         versions[version] = (item["txid"], bundle)
     if not versions:
         raise GovernanceError("No confirmed active rules. Run governance setup first.")
-    return versions[max(versions)]
+    latest = max(versions)
+    if any(version >= latest for version in pending_versions):
+        raise GovernanceError("A policy update is awaiting confirmation. Check MultiChain streams before drafting again.")
+    return versions[latest]
 
 
 def confirmed(rpc, stream, txid, seconds=45):
@@ -133,9 +147,45 @@ def confirmed(rpc, stream, txid, seconds=45):
     raise GovernanceError(f"Transaction {txid} was sent but is still awaiting confirmation. Check it before retrying.")
 
 
-def publish_bundle(rpc, bundle):
+def _publish_policy_item(rpc, bundle):
     check_policy(bundle)
-    txid = rpc.call("publish", RULES_STREAM, POLICY_KEY, {"json": {**bundle, "status": "active"}})
+    return rpc.call("publish", RULES_STREAM, POLICY_KEY, {"json": {**bundle, "status": "active"}})
+
+
+@contextmanager
+def policy_write_lock():
+    # The OS releases this lock when the file handle closes, even if the app exits.
+    POLICY_WRITE_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    with POLICY_WRITE_LOCK.open("a+b") as lock:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise GovernanceError("Another local policy update is in progress. Check the policy before trying again.") from None
+        yield
+
+
+def submit_policy_update(rpc, bundle, *, expected_txid):
+    with policy_write_lock():
+        current_txid, active = latest_policy(rpc, require_no_pending=True)
+        if current_txid != expected_txid:
+            raise GovernanceError("The confirmed policy changed after the preview. Preview the rule again.")
+        check_policy(bundle)
+        if bundle["version"] <= active["version"]:
+            raise GovernanceError("The new policy version must exceed the confirmed active version.")
+        return _publish_policy_item(rpc, bundle)
+
+
+def publish_bundle(rpc, bundle, *, expected_txid=None):
+    if expected_txid is None:
+        txid = _publish_policy_item(rpc, bundle)
+    else:
+        txid = submit_policy_update(rpc, bundle, expected_txid=expected_txid)
     confirmed(rpc, RULES_STREAM, txid)
     return txid
 
@@ -272,14 +322,12 @@ def main():
             if not args.rules:
                 parser.error("publish-rules requires --rules")
             bundle = json.loads(args.rules.read_text(encoding="utf-8"))
-            if bundle["version"] <= active["version"]:
-                raise GovernanceError("The new policy version must exceed the confirmed active version.")
-            result = {"policy_txid": publish_bundle(rpc, bundle), "version": bundle["version"]}
+            result = {"policy_txid": publish_bundle(rpc, bundle, expected_txid=txid), "version": bundle["version"]}
         if args.command == "set-manufacturer":
             if not args.manufacturer:
                 parser.error("set-manufacturer requires --manufacturer")
             bundle = manufacturer_policy(active, args.manufacturer.upper())
-            result = {"policy_txid": publish_bundle(rpc, bundle), "version": bundle["version"]}
+            result = {"policy_txid": publish_bundle(rpc, bundle, expected_txid=txid), "version": bundle["version"]}
     print(json.dumps(result, indent=2))
 
 

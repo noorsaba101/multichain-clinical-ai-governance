@@ -1,0 +1,11 @@
+{
+  "rule_id": "PK-MANUFACTURER",
+  "applies_to": {
+    "catalog_id": "DRAP_PK"
+  },
+  "check": {
+    "type": "require_field_value",
+    "field": "manufacturer_id",
+    "equals": "ARSONS"
+  }
+}

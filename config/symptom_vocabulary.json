@@ -1,0 +1,5926 @@
+{
+  "version": 1,
+  "maximum_features": 517,
+  "sources": {
+    "NIH_PK": {
+      "title": "Pakistan NIH seasonal influenza advisory 2026–2027",
+      "section": "8. Required surveillance measures",
+      "url": "https://www.nih.org.pk/wp-content/uploads/2026/11/Advisory%20for%20prevention%20and%20control%20of%20Seasonal%20Influenza%20%282026-2027%29.pdf#page=4"
+    },
+    "CDC_FLU": {
+      "title": "CDC Signs and Symptoms of Flu",
+      "section": "Symptoms",
+      "url": "https://www.cdc.gov/flu/signs-symptoms/index.html"
+    },
+    "SYMP": {
+      "title": "Symptom Ontology (SYMP)",
+      "release": "2026-07-30",
+      "url": "https://raw.githubusercontent.com/DiseaseOntology/SymptomOntology/v2026-07-30/src/ontology/symp.obo",
+      "sha256": "09ac08ff1595e671826c6a4b8a5141f4609bea7f71e8393a1fea997bceabcc2b",
+      "license": "CC0-1.0"
+    }
+  },
+  "concepts": [
+    {
+      "id": "fever",
+      "aliases": [
+        "fever",
+        "fevers",
+        "febrile",
+        "feverish"
+      ],
+      "sources": [
+        "NIH_PK",
+        "CDC_FLU",
+        "SYMP"
+      ],
+      "label": "fever",
+      "ontology_id": "SYMP:0000613"
+    },
+    {
+      "id": "cough",
+      "aliases": [
+        "cough",
+        "coughing",
+        "coughs"
+      ],
+      "sources": [
+        "NIH_PK",
+        "CDC_FLU",
+        "SYMP"
+      ],
+      "label": "cough",
+      "ontology_id": "SYMP:0000614"
+    },
+    {
+      "id": "chills",
+      "aliases": [
+        "chills",
+        "shivering"
+      ],
+      "sources": [
+        "CDC_FLU",
+        "SYMP"
+      ],
+      "label": "chills",
+      "ontology_id": "SYMP:0019174"
+    },
+    {
+      "id": "sore_throat",
+      "aliases": [
+        "sore throat",
+        "throat pain"
+      ],
+      "sources": [
+        "CDC_FLU",
+        "SYMP"
+      ],
+      "label": "throat pain",
+      "ontology_id": "SYMP:0000505"
+    },
+    {
+      "id": "runny_nose",
+      "aliases": [
+        "runny nose",
+        "rhinorrhea"
+      ],
+      "sources": [
+        "CDC_FLU",
+        "SYMP"
+      ],
+      "label": "rhinorrhea",
+      "ontology_id": "SYMP:0000372"
+    },
+    {
+      "id": "nasal_congestion",
+      "aliases": [
+        "stuffy nose",
+        "nasal congestion",
+        "blocked nose"
+      ],
+      "sources": [
+        "CDC_FLU",
+        "SYMP"
+      ],
+      "label": "nasal congestion",
+      "ontology_id": "SYMP:0000869"
+    },
+    {
+      "id": "body_aches",
+      "aliases": [
+        "body aches",
+        "body ache",
+        "muscle aches",
+        "myalgia",
+        "myalgias",
+        "muscle pain"
+      ],
+      "sources": [
+        "CDC_FLU",
+        "SYMP"
+      ],
+      "label": "muscle pain",
+      "ontology_id": "SYMP:0019161"
+    },
+    {
+      "id": "headache",
+      "aliases": [
+        "headache",
+        "headaches",
+        "head pain"
+      ],
+      "sources": [
+        "CDC_FLU",
+        "SYMP"
+      ],
+      "label": "headache",
+      "ontology_id": "SYMP:0000504"
+    },
+    {
+      "id": "fatigue",
+      "aliases": [
+        "fatigue",
+        "tiredness",
+        "feeling tired"
+      ],
+      "sources": [
+        "CDC_FLU",
+        "SYMP"
+      ],
+      "label": "fatigue",
+      "ontology_id": "SYMP:0019177"
+    },
+    {
+      "id": "vomiting",
+      "aliases": [
+        "vomiting",
+        "vomit",
+        "throwing up",
+        "emesis"
+      ],
+      "sources": [
+        "CDC_FLU",
+        "SYMP"
+      ],
+      "label": "vomiting",
+      "ontology_id": "SYMP:0019145"
+    },
+    {
+      "id": "diarrhea",
+      "aliases": [
+        "diarrhea",
+        "diarrhoea",
+        "loose stools"
+      ],
+      "sources": [
+        "CDC_FLU",
+        "SYMP"
+      ],
+      "label": "diarrhea",
+      "ontology_id": "SYMP:0000570"
+    },
+    {
+      "id": "SYMP:0000006",
+      "label": "backache",
+      "ontology_id": "SYMP:0000006",
+      "aliases": [
+        "backache",
+        "back hurts",
+        "sore back",
+        "back pain"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000040",
+      "label": "hematuria",
+      "ontology_id": "SYMP:0000040",
+      "aliases": [
+        "hematuria",
+        "blood in urine"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000064",
+      "label": "joint pain",
+      "ontology_id": "SYMP:0000064",
+      "aliases": [
+        "joint pain",
+        "aching joints",
+        "joint aches",
+        "arthralgia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000124",
+      "label": "seizure",
+      "ontology_id": "SYMP:0000124",
+      "aliases": [
+        "seizure",
+        "seizures"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000177",
+      "label": "weakness",
+      "ontology_id": "SYMP:0000177",
+      "aliases": [
+        "weakness",
+        "feeling weak",
+        "weak all over"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000309",
+      "label": "loss of appetite",
+      "ontology_id": "SYMP:0000309",
+      "aliases": [
+        "loss of appetite",
+        "reduced appetite",
+        "inappetence",
+        "lack of appetite"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000407",
+      "label": "syncope",
+      "ontology_id": "SYMP:0000407",
+      "aliases": [
+        "syncope",
+        "passed out",
+        "fainting",
+        "loss of consciousness due to insuffiecient blood flow to the brain"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000437",
+      "label": "earache",
+      "ontology_id": "SYMP:0000437",
+      "aliases": [
+        "earache",
+        "ear pain",
+        "ear hurts"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000457",
+      "label": "abdominal pain",
+      "ontology_id": "SYMP:0000457",
+      "aliases": [
+        "abdominal pain",
+        "abd pain",
+        "stomach pain",
+        "belly pain",
+        "stomach hurts"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000458",
+      "label": "nausea",
+      "ontology_id": "SYMP:0000458",
+      "aliases": [
+        "nausea",
+        "nauseous",
+        "feeling sick to my stomach"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000485",
+      "label": "dysuria",
+      "ontology_id": "SYMP:0000485",
+      "aliases": [
+        "dysuria",
+        "painful urination",
+        "burning when urinating",
+        "burning when i pee",
+        "difficult urine discharge",
+        "painful urine discharge"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000487",
+      "label": "rash",
+      "ontology_id": "SYMP:0000487",
+      "aliases": [
+        "rash",
+        "rashes",
+        "skin eruption",
+        "skin rash",
+        "skin redness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000530",
+      "label": "palpitation",
+      "ontology_id": "SYMP:0000530",
+      "aliases": [
+        "palpitation",
+        "palpitations",
+        "racing heart",
+        "abnormal heart beats"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000576",
+      "label": "chest pain",
+      "ontology_id": "SYMP:0000576",
+      "aliases": [
+        "chest pain",
+        "chest hurts",
+        "pain in my chest"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000604",
+      "label": "wheezing",
+      "ontology_id": "SYMP:0000604",
+      "aliases": [
+        "wheezing",
+        "wheeze"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000610",
+      "label": "dizziness",
+      "ontology_id": "SYMP:0000610",
+      "aliases": [
+        "dizziness",
+        "feeling dizzy",
+        "dizzy"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000834",
+      "label": "hypoesthesia",
+      "ontology_id": "SYMP:0000834",
+      "aliases": [
+        "hypoesthesia",
+        "feeling numb",
+        "numbness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019153",
+      "label": "dyspnea",
+      "ontology_id": "SYMP:0019153",
+      "aliases": [
+        "dyspnea",
+        "short of breath",
+        "hard to breathe",
+        "trouble breathing",
+        "breathing difficulty",
+        "breathlessness",
+        "difficulty breathing",
+        "labored respiration",
+        "shortness of breath"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019180",
+      "label": "constipation",
+      "ontology_id": "SYMP:0019180",
+      "aliases": [
+        "constipation",
+        "constipated"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000587",
+      "label": "abnormal chest sound",
+      "ontology_id": "SYMP:0000587",
+      "aliases": [
+        "abnormal chest sound"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000594",
+      "label": "abnormal involuntary movement",
+      "ontology_id": "SYMP:0000594",
+      "aliases": [
+        "abnormal involuntary movement"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000436",
+      "label": "abnormal vaginal bleeding",
+      "ontology_id": "SYMP:0000436",
+      "aliases": [
+        "abnormal vaginal bleeding",
+        "abnormal menstruation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000479",
+      "label": "abnormality of gait",
+      "ontology_id": "SYMP:0000479",
+      "aliases": [
+        "abnormality of gait"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000197",
+      "label": "abortion",
+      "ontology_id": "SYMP:0000197",
+      "aliases": [
+        "abortion",
+        "infectious abortion"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000678",
+      "label": "acute mental dysfunction",
+      "ontology_id": "SYMP:0000678",
+      "aliases": [
+        "acute mental dysfunction"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000503",
+      "label": "adult failure to thrive",
+      "ontology_id": "SYMP:0000503",
+      "aliases": [
+        "adult failure to thrive"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020006",
+      "label": "agitation",
+      "ontology_id": "SYMP:0020006",
+      "aliases": [
+        "agitation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020000",
+      "label": "airway stenosis",
+      "ontology_id": "SYMP:0020000",
+      "aliases": [
+        "airway stenosis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000482",
+      "label": "alteration of consciousness",
+      "ontology_id": "SYMP:0000482",
+      "aliases": [
+        "alteration of consciousness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000682",
+      "label": "altered mental status",
+      "ontology_id": "SYMP:0000682",
+      "aliases": [
+        "altered mental status"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000523",
+      "label": "anorexia",
+      "ontology_id": "SYMP:0000523",
+      "aliases": [
+        "anorexia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000412",
+      "label": "anxiety",
+      "ontology_id": "SYMP:0000412",
+      "aliases": [
+        "anxiety"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000287",
+      "label": "arrhythmia",
+      "ontology_id": "SYMP:0000287",
+      "aliases": [
+        "arrhythmia",
+        "abnormal heart beat",
+        "abnormal heart rhythm",
+        "dysrhythmia",
+        "heart rhythm symptom",
+        "irregular heartbeat"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000526",
+      "label": "ascites",
+      "ontology_id": "SYMP:0000526",
+      "aliases": [
+        "ascites",
+        "hydroperitoneum"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000005",
+      "label": "ataxia",
+      "ontology_id": "SYMP:0000005",
+      "aliases": [
+        "ataxia",
+        "uncoordination"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000290",
+      "label": "belching",
+      "ontology_id": "SYMP:0000290",
+      "aliases": [
+        "belching",
+        "eructation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000007",
+      "label": "bleeding",
+      "ontology_id": "SYMP:0000007",
+      "aliases": [
+        "bleeding"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000009",
+      "label": "blister",
+      "ontology_id": "SYMP:0000009",
+      "aliases": [
+        "blister"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000420",
+      "label": "bloating",
+      "ontology_id": "SYMP:0000420",
+      "aliases": [
+        "bloating"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019160",
+      "label": "boil",
+      "ontology_id": "SYMP:0019160",
+      "aliases": [
+        "boil",
+        "furuncle"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020057",
+      "label": "bronchiole inflammation",
+      "ontology_id": "SYMP:0020057",
+      "aliases": [
+        "bronchiole inflammation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000739",
+      "label": "bronchopulmonary bleeding",
+      "ontology_id": "SYMP:0000739",
+      "aliases": [
+        "bronchopulmonary bleeding"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020024",
+      "label": "bronchospasm",
+      "ontology_id": "SYMP:0020024",
+      "aliases": [
+        "bronchospasm"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000406",
+      "label": "bruise",
+      "ontology_id": "SYMP:0000406",
+      "aliases": [
+        "bruise",
+        "bruises",
+        "bruising",
+        "contusion",
+        "ecchymosis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000402",
+      "label": "cachexia",
+      "ontology_id": "SYMP:0000402",
+      "aliases": [
+        "cachexia",
+        "general physical wasting and malnutrition"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020025",
+      "label": "caseation",
+      "ontology_id": "SYMP:0020025",
+      "aliases": [
+        "caseation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000413",
+      "label": "catatonia",
+      "ontology_id": "SYMP:0000413",
+      "aliases": [
+        "catatonia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020056",
+      "label": "cerebrovascular accident",
+      "ontology_id": "SYMP:0020056",
+      "aliases": [
+        "cerebrovascular accident",
+        "apoplexy",
+        "cerebral accident",
+        "cerebral hemorrhage"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020031",
+      "label": "chest discomfort",
+      "ontology_id": "SYMP:0020031",
+      "aliases": [
+        "chest discomfort"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000846",
+      "label": "chest hyperemia",
+      "ontology_id": "SYMP:0000846",
+      "aliases": [
+        "chest hyperemia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000894",
+      "label": "cold clammy skin",
+      "ontology_id": "SYMP:0000894",
+      "aliases": [
+        "cold clammy skin"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000237",
+      "label": "congestion",
+      "ontology_id": "SYMP:0000237",
+      "aliases": [
+        "congestion",
+        "nasal blockage",
+        "nasal obstruction",
+        "stuffed up nose"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020039",
+      "label": "contracture",
+      "ontology_id": "SYMP:0020039",
+      "aliases": [
+        "contracture"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000596",
+      "label": "convulsion",
+      "ontology_id": "SYMP:0000596",
+      "aliases": [
+        "convulsion"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000537",
+      "label": "cyanosis",
+      "ontology_id": "SYMP:0000537",
+      "aliases": [
+        "cyanosis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020043",
+      "label": "dark urine",
+      "ontology_id": "SYMP:0020043",
+      "aliases": [
+        "dark urine"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020051",
+      "label": "decreased metabolism",
+      "ontology_id": "SYMP:0020051",
+      "aliases": [
+        "decreased metabolism"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000695",
+      "label": "decreased milk production",
+      "ontology_id": "SYMP:0000695",
+      "aliases": [
+        "decreased milk production"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000020",
+      "label": "dehydration",
+      "ontology_id": "SYMP:0000020",
+      "aliases": [
+        "dehydration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020049",
+      "label": "delayed psychomotor development",
+      "ontology_id": "SYMP:0020049",
+      "aliases": [
+        "delayed psychomotor development"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000021",
+      "label": "delirium",
+      "ontology_id": "SYMP:0000021",
+      "aliases": [
+        "delirium"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000022",
+      "label": "depression",
+      "ontology_id": "SYMP:0000022",
+      "aliases": [
+        "depression"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000251",
+      "label": "dermal abscess",
+      "ontology_id": "SYMP:0000251",
+      "aliases": [
+        "dermal abscess",
+        "cutaneous abscess",
+        "dermal abscesses",
+        "skin abscess",
+        "subcutaneous abscess"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000024",
+      "label": "drowsiness",
+      "ontology_id": "SYMP:0000024",
+      "aliases": [
+        "drowsiness",
+        "drowsy",
+        "somnolence"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000414",
+      "label": "dysarthria",
+      "ontology_id": "SYMP:0000414",
+      "aliases": [
+        "dysarthria"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000038",
+      "label": "dyspneic enteritis",
+      "ontology_id": "SYMP:0000038",
+      "aliases": [
+        "dyspneic enteritis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000472",
+      "label": "early satiety",
+      "ontology_id": "SYMP:0000472",
+      "aliases": [
+        "early satiety"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000289",
+      "label": "eczema",
+      "ontology_id": "SYMP:0000289",
+      "aliases": [
+        "eczema"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000538",
+      "label": "edema",
+      "ontology_id": "SYMP:0000538",
+      "aliases": [
+        "edema",
+        "dropsy"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000746",
+      "label": "enanthem",
+      "ontology_id": "SYMP:0000746",
+      "aliases": [
+        "enanthem"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000039",
+      "label": "enteritis",
+      "ontology_id": "SYMP:0000039",
+      "aliases": [
+        "enteritis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000264",
+      "label": "epididymorchitis",
+      "ontology_id": "SYMP:0000264",
+      "aliases": [
+        "epididymorchitis",
+        "epididymo-orchitis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019158",
+      "label": "eschar",
+      "ontology_id": "SYMP:0019158",
+      "aliases": [
+        "eschar"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000588",
+      "label": "extravasation of urine",
+      "ontology_id": "SYMP:0000588",
+      "aliases": [
+        "extravasation of urine"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000511",
+      "label": "flushing",
+      "ontology_id": "SYMP:0000511",
+      "aliases": [
+        "flushing"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000867",
+      "label": "gastrointestinal bleeding",
+      "ontology_id": "SYMP:0000867",
+      "aliases": [
+        "gastrointestinal bleeding"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000609",
+      "label": "generalized hyperhidrosis",
+      "ontology_id": "SYMP:0000609",
+      "aliases": [
+        "generalized hyperhidrosis",
+        "secondary hyperhidrosis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000607",
+      "label": "hallucination",
+      "ontology_id": "SYMP:0000607",
+      "aliases": [
+        "hallucination"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000874",
+      "label": "hematoma",
+      "ontology_id": "SYMP:0000874",
+      "aliases": [
+        "hematoma"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000517",
+      "label": "hemoptysis",
+      "ontology_id": "SYMP:0000517",
+      "aliases": [
+        "hemoptysis",
+        "coughing up of blood",
+        "expectoration of blood",
+        "expectoration of blood-stained sputum",
+        "haemoptysis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000041",
+      "label": "hemorrhage",
+      "ontology_id": "SYMP:0000041",
+      "aliases": [
+        "hemorrhage"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019154",
+      "label": "hemorrhagic mediastinitis",
+      "ontology_id": "SYMP:0019154",
+      "aliases": [
+        "hemorrhagic mediastinitis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000515",
+      "label": "hiccough",
+      "ontology_id": "SYMP:0000515",
+      "aliases": [
+        "hiccough"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000056",
+      "label": "hyperpigmentation",
+      "ontology_id": "SYMP:0000056",
+      "aliases": [
+        "hyperpigmentation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000858",
+      "label": "hypokinesia",
+      "ontology_id": "SYMP:0000858",
+      "aliases": [
+        "hypokinesia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000302",
+      "label": "hypothermia",
+      "ontology_id": "SYMP:0000302",
+      "aliases": [
+        "hypothermia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000871",
+      "label": "icteric mucous membrane",
+      "ontology_id": "SYMP:0000871",
+      "aliases": [
+        "icteric mucous membrane"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000872",
+      "label": "icteric skin",
+      "ontology_id": "SYMP:0000872",
+      "aliases": [
+        "icteric skin"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000558",
+      "label": "incomplete bladder emptying",
+      "ontology_id": "SYMP:0000558",
+      "aliases": [
+        "incomplete bladder emptying"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000061",
+      "label": "inflammation",
+      "ontology_id": "SYMP:0000061",
+      "aliases": [
+        "inflammation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000432",
+      "label": "itching",
+      "ontology_id": "SYMP:0000432",
+      "aliases": [
+        "itching",
+        "pruritus"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000539",
+      "label": "jaundice",
+      "ontology_id": "SYMP:0000539",
+      "aliases": [
+        "jaundice",
+        "icteric",
+        "icterus"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000875",
+      "label": "lameness",
+      "ontology_id": "SYMP:0000875",
+      "aliases": [
+        "lameness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000718",
+      "label": "loss of consciousness",
+      "ontology_id": "SYMP:0000718",
+      "aliases": [
+        "loss of consciousness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019176",
+      "label": "malaise",
+      "ontology_id": "SYMP:0019176",
+      "aliases": [
+        "malaise"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020053",
+      "label": "mammary gland inflammation",
+      "ontology_id": "SYMP:0020053",
+      "aliases": [
+        "mammary gland inflammation",
+        "inflammation of mammary breast",
+        "mammitis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000719",
+      "label": "memory impairment",
+      "ontology_id": "SYMP:0000719",
+      "aliases": [
+        "memory impairment"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000543",
+      "label": "memory loss",
+      "ontology_id": "SYMP:0000543",
+      "aliases": [
+        "memory loss"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000552",
+      "label": "meningismus",
+      "ontology_id": "SYMP:0000552",
+      "aliases": [
+        "meningismus"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019173",
+      "label": "meningitis",
+      "ontology_id": "SYMP:0019173",
+      "aliases": [
+        "meningitis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000756",
+      "label": "menorrhagia",
+      "ontology_id": "SYMP:0000756",
+      "aliases": [
+        "menorrhagia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000198",
+      "label": "miscarriage",
+      "ontology_id": "SYMP:0000198",
+      "aliases": [
+        "miscarriage"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000132",
+      "label": "necrosis",
+      "ontology_id": "SYMP:0000132",
+      "aliases": [
+        "necrosis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019178",
+      "label": "necrotic lesion",
+      "ontology_id": "SYMP:0019178",
+      "aliases": [
+        "necrotic lesion"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000564",
+      "label": "nocturia",
+      "ontology_id": "SYMP:0000564",
+      "aliases": [
+        "nocturia",
+        "nycturia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000569",
+      "label": "oliguria",
+      "ontology_id": "SYMP:0000569",
+      "aliases": [
+        "oliguria"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000540",
+      "label": "painful respiration",
+      "ontology_id": "SYMP:0000540",
+      "aliases": [
+        "painful respiration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000510",
+      "label": "pallor",
+      "ontology_id": "SYMP:0000510",
+      "aliases": [
+        "pallor",
+        "paleness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000346",
+      "label": "papule",
+      "ontology_id": "SYMP:0000346",
+      "aliases": [
+        "papule"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000030",
+      "label": "paralysis",
+      "ontology_id": "SYMP:0000030",
+      "aliases": [
+        "paralysis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000435",
+      "label": "paresthesia",
+      "ontology_id": "SYMP:0000435",
+      "aliases": [
+        "paresthesia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000760",
+      "label": "petechiae",
+      "ontology_id": "SYMP:0000760",
+      "aliases": [
+        "petechiae",
+        "petechial rash"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000353",
+      "label": "phlegm",
+      "ontology_id": "SYMP:0000353",
+      "aliases": [
+        "phlegm"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000107",
+      "label": "pleural effusion",
+      "ontology_id": "SYMP:0000107",
+      "aliases": [
+        "pleural effusion"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000354",
+      "label": "pneumonitis",
+      "ontology_id": "SYMP:0000354",
+      "aliases": [
+        "pneumonitis",
+        "inflammation of lung tissue"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000560",
+      "label": "polydipsia",
+      "ontology_id": "SYMP:0000560",
+      "aliases": [
+        "polydipsia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000524",
+      "label": "polyphagia",
+      "ontology_id": "SYMP:0000524",
+      "aliases": [
+        "polyphagia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000565",
+      "label": "polyuria",
+      "ontology_id": "SYMP:0000565",
+      "aliases": [
+        "polyuria",
+        "excessive secretion of urine"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000358",
+      "label": "premature labor",
+      "ontology_id": "SYMP:0000358",
+      "aliases": [
+        "premature labor"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000116",
+      "label": "prostration",
+      "ontology_id": "SYMP:0000116",
+      "aliases": [
+        "prostration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000729",
+      "label": "pulmonary consolidation",
+      "ontology_id": "SYMP:0000729",
+      "aliases": [
+        "pulmonary consolidation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019167",
+      "label": "pustule",
+      "ontology_id": "SYMP:0019167",
+      "aliases": [
+        "pustule"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000423",
+      "label": "pyrosis",
+      "ontology_id": "SYMP:0000423",
+      "aliases": [
+        "pyrosis",
+        "acid indigestion",
+        "heartburn"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000370",
+      "label": "renal abscess",
+      "ontology_id": "SYMP:0000370",
+      "aliases": [
+        "renal abscess",
+        "kidney abscess",
+        "perirenal abscess"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000731",
+      "label": "renal failure",
+      "ontology_id": "SYMP:0000731",
+      "aliases": [
+        "renal failure"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000598",
+      "label": "respiratory abnormality",
+      "ontology_id": "SYMP:0000598",
+      "aliases": [
+        "respiratory abnormality"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000737",
+      "label": "respiratory tract mucosa ulcer",
+      "ontology_id": "SYMP:0000737",
+      "aliases": [
+        "respiratory tract mucosa ulcer"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000374",
+      "label": "scrotal abscess",
+      "ontology_id": "SYMP:0000374",
+      "aliases": [
+        "scrotal abscess"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000892",
+      "label": "sensation perception",
+      "ontology_id": "SYMP:0000892",
+      "aliases": [
+        "sensation perception"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000662",
+      "label": "shakes",
+      "ontology_id": "SYMP:0000662",
+      "aliases": [
+        "shakes",
+        "trembling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000450",
+      "label": "shock",
+      "ontology_id": "SYMP:0000450",
+      "aliases": [
+        "shock"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000092",
+      "label": "skin lesion",
+      "ontology_id": "SYMP:0000092",
+      "aliases": [
+        "skin lesion"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000139",
+      "label": "sneezing",
+      "ontology_id": "SYMP:0000139",
+      "aliases": [
+        "sneezing"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020062",
+      "label": "soft tissue necrosis",
+      "ontology_id": "SYMP:0020062",
+      "aliases": [
+        "soft tissue necrosis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000141",
+      "label": "spasticity",
+      "ontology_id": "SYMP:0000141",
+      "aliases": [
+        "spasticity"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000534",
+      "label": "spontaneous ecchymoses",
+      "ontology_id": "SYMP:0000534",
+      "aliases": [
+        "spontaneous ecchymoses"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000431",
+      "label": "sputum",
+      "ontology_id": "SYMP:0000431",
+      "aliases": [
+        "sputum",
+        "sputum production"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000849",
+      "label": "stillbirth",
+      "ontology_id": "SYMP:0000849",
+      "aliases": [
+        "stillbirth"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019175",
+      "label": "sweaty",
+      "ontology_id": "SYMP:0019175",
+      "aliases": [
+        "sweaty",
+        "perspire"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020065",
+      "label": "tenderness",
+      "ontology_id": "SYMP:0020065",
+      "aliases": [
+        "tenderness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000156",
+      "label": "thirst",
+      "ontology_id": "SYMP:0000156",
+      "aliases": [
+        "thirst"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000162",
+      "label": "tremor",
+      "ontology_id": "SYMP:0000162",
+      "aliases": [
+        "tremor"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000495",
+      "label": "urethral discharge",
+      "ontology_id": "SYMP:0000495",
+      "aliases": [
+        "urethral discharge"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000563",
+      "label": "urinary frequency",
+      "ontology_id": "SYMP:0000563",
+      "aliases": [
+        "urinary frequency",
+        "frequent urination"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000492",
+      "label": "urinary incontinence",
+      "ontology_id": "SYMP:0000492",
+      "aliases": [
+        "urinary incontinence",
+        "incontinence"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000557",
+      "label": "urinary retention",
+      "ontology_id": "SYMP:0000557",
+      "aliases": [
+        "urinary retention",
+        "inability to urinate",
+        "ischuria",
+        "retention of urine"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000590",
+      "label": "urinary urgency",
+      "ontology_id": "SYMP:0000590",
+      "aliases": [
+        "urinary urgency",
+        "urgency of urination"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000405",
+      "label": "vaginismus",
+      "ontology_id": "SYMP:0000405",
+      "aliases": [
+        "vaginismus",
+        "painful spasmodic vagina contractions"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000174",
+      "label": "wasting",
+      "ontology_id": "SYMP:0000174",
+      "aliases": [
+        "wasting"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000001",
+      "label": "abdominal cramp",
+      "ontology_id": "SYMP:0000001",
+      "aliases": [
+        "abdominal cramp",
+        "stomach cramp"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000188",
+      "label": "abdominal discomfort",
+      "ontology_id": "SYMP:0000188",
+      "aliases": [
+        "abdominal discomfort"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000002",
+      "label": "abdominal distention",
+      "ontology_id": "SYMP:0000002",
+      "aliases": [
+        "abdominal distention"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000799",
+      "label": "abdominal lump",
+      "ontology_id": "SYMP:0000799",
+      "aliases": [
+        "abdominal lump"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000798",
+      "label": "abdominal mass",
+      "ontology_id": "SYMP:0000798",
+      "aliases": [
+        "abdominal mass"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000454",
+      "label": "abdominal rigidity",
+      "ontology_id": "SYMP:0000454",
+      "aliases": [
+        "abdominal rigidity"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000478",
+      "label": "abdominal swelling",
+      "ontology_id": "SYMP:0000478",
+      "aliases": [
+        "abdominal swelling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000484",
+      "label": "abdominal tenderness",
+      "ontology_id": "SYMP:0000484",
+      "aliases": [
+        "abdominal tenderness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000489",
+      "label": "abnormal bowel sound",
+      "ontology_id": "SYMP:0000489",
+      "aliases": [
+        "abnormal bowel sound"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000618",
+      "label": "abnormal posture",
+      "ontology_id": "SYMP:0000618",
+      "aliases": [
+        "abnormal posture"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020020",
+      "label": "abnormal scar formation",
+      "ontology_id": "SYMP:0020020",
+      "aliases": [
+        "abnormal scar formation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000672",
+      "label": "abscess",
+      "ontology_id": "SYMP:0000672",
+      "aliases": [
+        "abscess"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000244",
+      "label": "alteration of appetite",
+      "ontology_id": "SYMP:0000244",
+      "aliases": [
+        "alteration of appetite"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020063",
+      "label": "blood pressure",
+      "ontology_id": "SYMP:0020063",
+      "aliases": [
+        "blood pressure"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000227",
+      "label": "blood vessel infection",
+      "ontology_id": "SYMP:0000227",
+      "aliases": [
+        "blood vessel infection"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000685",
+      "label": "brain cyst",
+      "ontology_id": "SYMP:0000685",
+      "aliases": [
+        "brain cyst"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000745",
+      "label": "change in body sensation",
+      "ontology_id": "SYMP:0000745",
+      "aliases": [
+        "change in body sensation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000184",
+      "label": "change in skin color",
+      "ontology_id": "SYMP:0000184",
+      "aliases": [
+        "change in skin color"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000535",
+      "label": "change in skin texture",
+      "ontology_id": "SYMP:0000535",
+      "aliases": [
+        "change in skin texture"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000550",
+      "label": "clubbing of fingers",
+      "ontology_id": "SYMP:0000550",
+      "aliases": [
+        "clubbing of fingers"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000689",
+      "label": "cramp",
+      "ontology_id": "SYMP:0000689",
+      "aliases": [
+        "cramp"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000017",
+      "label": "crinkle",
+      "ontology_id": "SYMP:0000017",
+      "aliases": [
+        "crinkle"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000018",
+      "label": "darkening of skin",
+      "ontology_id": "SYMP:0000018",
+      "aliases": [
+        "darkening of skin"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000693",
+      "label": "decreased facial sensation",
+      "ontology_id": "SYMP:0000693",
+      "aliases": [
+        "decreased facial sensation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000694",
+      "label": "decreased jaw tone",
+      "ontology_id": "SYMP:0000694",
+      "aliases": [
+        "decreased jaw tone"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000696",
+      "label": "decreased motor response",
+      "ontology_id": "SYMP:0000696",
+      "aliases": [
+        "decreased motor response"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000255",
+      "label": "diminished gastro-intestinal motility",
+      "ontology_id": "SYMP:0000255",
+      "aliases": [
+        "diminished gastro-intestinal motility"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000700",
+      "label": "diminished spontaneous movement",
+      "ontology_id": "SYMP:0000700",
+      "aliases": [
+        "diminished spontaneous movement"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000651",
+      "label": "discharge",
+      "ontology_id": "SYMP:0000651",
+      "aliases": [
+        "discharge"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000702",
+      "label": "distended loops of intestines on rectal",
+      "ontology_id": "SYMP:0000702",
+      "aliases": [
+        "distended loops of intestines on rectal"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000536",
+      "label": "disturbance of skin sensation",
+      "ontology_id": "SYMP:0000536",
+      "aliases": [
+        "disturbance of skin sensation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000551",
+      "label": "disturbances of sensation of smell and taste",
+      "ontology_id": "SYMP:0000551",
+      "aliases": [
+        "disturbances of sensation of smell and taste",
+        "taste alteration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000261",
+      "label": "dry mucous membrane",
+      "ontology_id": "SYMP:0000261",
+      "aliases": [
+        "dry mucous membrane",
+        "dry mucous membranes"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000761",
+      "label": "extracellular fluid alteration",
+      "ontology_id": "SYMP:0000761",
+      "aliases": [
+        "extracellular fluid alteration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000522",
+      "label": "feeding difficulties and mismanagement",
+      "ontology_id": "SYMP:0000522",
+      "aliases": [
+        "feeding difficulties and mismanagement"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000032",
+      "label": "flaccidity",
+      "ontology_id": "SYMP:0000032",
+      "aliases": [
+        "flaccidity"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000033",
+      "label": "flat keratotic capsule",
+      "ontology_id": "SYMP:0000033",
+      "aliases": [
+        "flat keratotic capsule"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000509",
+      "label": "flatulence",
+      "ontology_id": "SYMP:0000509",
+      "aliases": [
+        "flatulence",
+        "gas production"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000593",
+      "label": "gangrene",
+      "ontology_id": "SYMP:0000593",
+      "aliases": [
+        "gangrene"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000740",
+      "label": "genitourinary hemorrhage",
+      "ontology_id": "SYMP:0000740",
+      "aliases": [
+        "genitourinary hemorrhage"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000015",
+      "label": "giddiness",
+      "ontology_id": "SYMP:0000015",
+      "aliases": [
+        "giddiness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000292",
+      "label": "heart failure",
+      "ontology_id": "SYMP:0000292",
+      "aliases": [
+        "heart failure"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000750",
+      "label": "hemorrhage into mucous membrane",
+      "ontology_id": "SYMP:0000750",
+      "aliases": [
+        "hemorrhage into mucous membrane"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000751",
+      "label": "hemorrhage into skin",
+      "ontology_id": "SYMP:0000751",
+      "aliases": [
+        "hemorrhage into skin"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000054",
+      "label": "hypergammaglobulinemia",
+      "ontology_id": "SYMP:0000054",
+      "aliases": [
+        "hypergammaglobulinemia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000713",
+      "label": "inability to lie flat",
+      "ontology_id": "SYMP:0000713",
+      "aliases": [
+        "inability to lie flat"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000063",
+      "label": "intestinal hemorrhage",
+      "ontology_id": "SYMP:0000063",
+      "aliases": [
+        "intestinal hemorrhage"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000311",
+      "label": "intestinal hypermotility",
+      "ontology_id": "SYMP:0000311",
+      "aliases": [
+        "intestinal hypermotility"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000066",
+      "label": "keratotic nodules of the skin",
+      "ontology_id": "SYMP:0000066",
+      "aliases": [
+        "keratotic nodules of the skin"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000464",
+      "label": "lack of expected normal physiological development in childhood",
+      "ontology_id": "SYMP:0000464",
+      "aliases": [
+        "lack of expected normal physiological development in childhood"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000082",
+      "label": "lesions in lung",
+      "ontology_id": "SYMP:0000082",
+      "aliases": [
+        "lesions in lung"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000070",
+      "label": "lesions in myocardium",
+      "ontology_id": "SYMP:0000070",
+      "aliases": [
+        "lesions in myocardium"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000100",
+      "label": "lesions in pancreas",
+      "ontology_id": "SYMP:0000100",
+      "aliases": [
+        "lesions in pancreas"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000076",
+      "label": "listlessness",
+      "ontology_id": "SYMP:0000076",
+      "aliases": [
+        "listlessness",
+        "languid"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000556",
+      "label": "localized superficial lump",
+      "ontology_id": "SYMP:0000556",
+      "aliases": [
+        "localized superficial lump"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000818",
+      "label": "localized superficial mass",
+      "ontology_id": "SYMP:0000818",
+      "aliases": [
+        "localized superficial mass"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000819",
+      "label": "localized superficial swelling",
+      "ontology_id": "SYMP:0000819",
+      "aliases": [
+        "localized superficial swelling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000616",
+      "label": "loss of height",
+      "ontology_id": "SYMP:0000616",
+      "aliases": [
+        "loss of height"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000516",
+      "label": "lump in chest",
+      "ontology_id": "SYMP:0000516",
+      "aliases": [
+        "lump in chest"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000820",
+      "label": "mass in chest",
+      "ontology_id": "SYMP:0000820",
+      "aliases": [
+        "mass in chest"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000329",
+      "label": "motor weakness",
+      "ontology_id": "SYMP:0000329",
+      "aliases": [
+        "motor weakness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000724",
+      "label": "multiple organ failure",
+      "ontology_id": "SYMP:0000724",
+      "aliases": [
+        "multiple organ failure"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000444",
+      "label": "nail discoloration",
+      "ontology_id": "SYMP:0000444",
+      "aliases": [
+        "nail discoloration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000725",
+      "label": "necrosis of jejunum",
+      "ontology_id": "SYMP:0000725",
+      "aliases": [
+        "necrosis of jejunum"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000553",
+      "label": "neurologic neglect syndrome",
+      "ontology_id": "SYMP:0000553",
+      "aliases": [
+        "neurologic neglect syndrome"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000758",
+      "label": "neurological alteration",
+      "ontology_id": "SYMP:0000758",
+      "aliases": [
+        "neurological alteration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000336",
+      "label": "neurological dysfunction",
+      "ontology_id": "SYMP:0000336",
+      "aliases": [
+        "neurological dysfunction"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000656",
+      "label": "pale mucous membrane",
+      "ontology_id": "SYMP:0000656",
+      "aliases": [
+        "pale mucous membrane"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000357",
+      "label": "postphlebitic ulcer",
+      "ontology_id": "SYMP:0000357",
+      "aliases": [
+        "postphlebitic ulcer"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000189",
+      "label": "postural reaction",
+      "ontology_id": "SYMP:0000189",
+      "aliases": [
+        "postural reaction"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000639",
+      "label": "rectorrhagia",
+      "ontology_id": "SYMP:0000639",
+      "aliases": [
+        "rectorrhagia",
+        "rectal bleeding"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000661",
+      "label": "recumbency",
+      "ontology_id": "SYMP:0000661",
+      "aliases": [
+        "recumbency"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000763",
+      "label": "renal alteration",
+      "ontology_id": "SYMP:0000763",
+      "aliases": [
+        "renal alteration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000641",
+      "label": "renal involvement",
+      "ontology_id": "SYMP:0000641",
+      "aliases": [
+        "renal involvement"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000644",
+      "label": "ruffled feather",
+      "ontology_id": "SYMP:0000644",
+      "aliases": [
+        "ruffled feather"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000765",
+      "label": "sensory disturbance",
+      "ontology_id": "SYMP:0000765",
+      "aliases": [
+        "sensory disturbance"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020048",
+      "label": "skin peeling",
+      "ontology_id": "SYMP:0020048",
+      "aliases": [
+        "skin peeling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000566",
+      "label": "sleep disturbance",
+      "ontology_id": "SYMP:0000566",
+      "aliases": [
+        "sleep disturbance"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000766",
+      "label": "slow pulse",
+      "ontology_id": "SYMP:0000766",
+      "aliases": [
+        "slow pulse"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000382",
+      "label": "staggering gait",
+      "ontology_id": "SYMP:0000382",
+      "aliases": [
+        "staggering gait"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000821",
+      "label": "swelling in chest",
+      "ontology_id": "SYMP:0000821",
+      "aliases": [
+        "swelling in chest"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000648",
+      "label": "tenesmus",
+      "ontology_id": "SYMP:0000648",
+      "aliases": [
+        "tenesmus"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000649",
+      "label": "terminal ileitis",
+      "ontology_id": "SYMP:0000649",
+      "aliases": [
+        "terminal ileitis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000619",
+      "label": "tetany",
+      "ontology_id": "SYMP:0000619",
+      "aliases": [
+        "tetany"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000617",
+      "label": "torticollis",
+      "ontology_id": "SYMP:0000617",
+      "aliases": [
+        "torticollis",
+        "twisted neck",
+        "wry neck"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000663",
+      "label": "uncoordinated gait",
+      "ontology_id": "SYMP:0000663",
+      "aliases": [
+        "uncoordinated gait"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000527",
+      "label": "undiagnosed cardiac murmur",
+      "ontology_id": "SYMP:0000527",
+      "aliases": [
+        "undiagnosed cardiac murmur"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000769",
+      "label": "vascular alteration",
+      "ontology_id": "SYMP:0000769",
+      "aliases": [
+        "vascular alteration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000520",
+      "label": "visible peristalsis",
+      "ontology_id": "SYMP:0000520",
+      "aliases": [
+        "visible peristalsis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000666",
+      "label": "abnormal behavior",
+      "ontology_id": "SYMP:0000666",
+      "aliases": [
+        "abnormal behavior"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000676",
+      "label": "acute enteritis",
+      "ontology_id": "SYMP:0000676",
+      "aliases": [
+        "acute enteritis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000201",
+      "label": "acute meningoencephalitis",
+      "ontology_id": "SYMP:0000201",
+      "aliases": [
+        "acute meningoencephalitis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000623",
+      "label": "acute renal failure",
+      "ontology_id": "SYMP:0000623",
+      "aliases": [
+        "acute renal failure"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000207",
+      "label": "afebrile",
+      "ontology_id": "SYMP:0000207",
+      "aliases": [
+        "afebrile"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020004",
+      "label": "ageusia",
+      "ontology_id": "SYMP:0020004",
+      "aliases": [
+        "ageusia",
+        "loss of taste"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000681",
+      "label": "aggressive behavior",
+      "ontology_id": "SYMP:0000681",
+      "aliases": [
+        "aggressive behavior"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000213",
+      "label": "agraphia",
+      "ontology_id": "SYMP:0000213",
+      "aliases": [
+        "agraphia",
+        "inability to write"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000900",
+      "label": "allergic reaction",
+      "ontology_id": "SYMP:0000900",
+      "aliases": [
+        "allergic reaction"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000895",
+      "label": "anaphylactic shock",
+      "ontology_id": "SYMP:0000895",
+      "aliases": [
+        "anaphylactic shock",
+        "anaphylaxis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000433",
+      "label": "anasarca",
+      "ontology_id": "SYMP:0000433",
+      "aliases": [
+        "anasarca",
+        "generalized edema"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000640",
+      "label": "ankle rash",
+      "ontology_id": "SYMP:0000640",
+      "aliases": [
+        "ankle rash",
+        "redness of ankle"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000600",
+      "label": "apnea",
+      "ontology_id": "SYMP:0000600",
+      "aliases": [
+        "apnea"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020008",
+      "label": "barking croup cough",
+      "ontology_id": "SYMP:0020008",
+      "aliases": [
+        "barking croup cough"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000447",
+      "label": "bloody sputum",
+      "ontology_id": "SYMP:0000447",
+      "aliases": [
+        "bloody sputum"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000231",
+      "label": "bradycardia",
+      "ontology_id": "SYMP:0000231",
+      "aliases": [
+        "bradycardia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000673",
+      "label": "bradykinesia",
+      "ontology_id": "SYMP:0000673",
+      "aliases": [
+        "bradykinesia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000429",
+      "label": "bradypnea",
+      "ontology_id": "SYMP:0000429",
+      "aliases": [
+        "bradypnea",
+        "abnormally slow breathing"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000868",
+      "label": "breathing problems",
+      "ontology_id": "SYMP:0000868",
+      "aliases": [
+        "breathing problems"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000898",
+      "label": "cardiac fibrillation",
+      "ontology_id": "SYMP:0000898",
+      "aliases": [
+        "cardiac fibrillation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000408",
+      "label": "cataplexy",
+      "ontology_id": "SYMP:0000408",
+      "aliases": [
+        "cataplexy"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000866",
+      "label": "cervical edema",
+      "ontology_id": "SYMP:0000866",
+      "aliases": [
+        "cervical edema"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020032",
+      "label": "chest tightness",
+      "ontology_id": "SYMP:0020032",
+      "aliases": [
+        "chest tightness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000599",
+      "label": "cheyne-stokes respiration",
+      "ontology_id": "SYMP:0000599",
+      "aliases": [
+        "cheyne-stokes respiration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000686",
+      "label": "chronic cough",
+      "ontology_id": "SYMP:0000686",
+      "aliases": [
+        "chronic cough"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000822",
+      "label": "chronic enteritis",
+      "ontology_id": "SYMP:0000822",
+      "aliases": [
+        "chronic enteritis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000688",
+      "label": "circling movement",
+      "ontology_id": "SYMP:0000688",
+      "aliases": [
+        "circling movement"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000605",
+      "label": "coma",
+      "ontology_id": "SYMP:0000605",
+      "aliases": [
+        "coma"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019185",
+      "label": "communication difficulty",
+      "ontology_id": "SYMP:0019185",
+      "aliases": [
+        "communication difficulty"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020029",
+      "label": "concentration difficulty",
+      "ontology_id": "SYMP:0020029",
+      "aliases": [
+        "concentration difficulty"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000016",
+      "label": "confusion",
+      "ontology_id": "SYMP:0000016",
+      "aliases": [
+        "confusion"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000625",
+      "label": "conscious disturbance",
+      "ontology_id": "SYMP:0000625",
+      "aliases": [
+        "conscious disturbance"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000888",
+      "label": "continuous fever",
+      "ontology_id": "SYMP:0000888",
+      "aliases": [
+        "continuous fever"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020041",
+      "label": "corkscrew hair",
+      "ontology_id": "SYMP:0020041",
+      "aliases": [
+        "corkscrew hair"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000242",
+      "label": "cough with bloody sputum",
+      "ontology_id": "SYMP:0000242",
+      "aliases": [
+        "cough with bloody sputum"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000243",
+      "label": "cyclic fever",
+      "ontology_id": "SYMP:0000243",
+      "aliases": [
+        "cyclic fever",
+        "recurrent fever"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000245",
+      "label": "decreased appetite",
+      "ontology_id": "SYMP:0000245",
+      "aliases": [
+        "decreased appetite",
+        "poor appetite"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000248",
+      "label": "decreased conscious proprioception",
+      "ontology_id": "SYMP:0000248",
+      "aliases": [
+        "decreased conscious proprioception"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000698",
+      "label": "decreased sucking",
+      "ontology_id": "SYMP:0000698",
+      "aliases": [
+        "decreased sucking"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000466",
+      "label": "delayed milestones",
+      "ontology_id": "SYMP:0000466",
+      "aliases": [
+        "delayed milestones",
+        "developmental delay"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020047",
+      "label": "descending muscle paralysis",
+      "ontology_id": "SYMP:0020047",
+      "aliases": [
+        "descending muscle paralysis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019152",
+      "label": "diaphoresis",
+      "ontology_id": "SYMP:0019152",
+      "aliases": [
+        "diaphoresis",
+        "profuse perspiration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000252",
+      "label": "diffuse rash",
+      "ontology_id": "SYMP:0000252",
+      "aliases": [
+        "diffuse rash",
+        "diffuse erythema"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000025",
+      "label": "dry cough",
+      "ontology_id": "SYMP:0000025",
+      "aliases": [
+        "dry cough",
+        "nonproductive cough"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000360",
+      "label": "emaciation",
+      "ontology_id": "SYMP:0000360",
+      "aliases": [
+        "emaciation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000629",
+      "label": "exanthema",
+      "ontology_id": "SYMP:0000629",
+      "aliases": [
+        "exanthema"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000186",
+      "label": "exhaustion",
+      "ontology_id": "SYMP:0000186",
+      "aliases": [
+        "exhaustion"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000705",
+      "label": "expressive aphasia",
+      "ontology_id": "SYMP:0000705",
+      "aliases": [
+        "expressive aphasia",
+        "agrammatic aphasia",
+        "broca's aphasia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000280",
+      "label": "extreme fatigue",
+      "ontology_id": "SYMP:0000280",
+      "aliases": [
+        "extreme fatigue"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000844",
+      "label": "face hyperemia",
+      "ontology_id": "SYMP:0000844",
+      "aliases": [
+        "face hyperemia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000748",
+      "label": "facial edema",
+      "ontology_id": "SYMP:0000748",
+      "aliases": [
+        "facial edema",
+        "facial swelling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000863",
+      "label": "facial tremor",
+      "ontology_id": "SYMP:0000863",
+      "aliases": [
+        "facial tremor"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000465",
+      "label": "failure to thrive",
+      "ontology_id": "SYMP:0000465",
+      "aliases": [
+        "failure to thrive"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000595",
+      "label": "febrile convulsion",
+      "ontology_id": "SYMP:0000595",
+      "aliases": [
+        "febrile convulsion",
+        "febrile seizure"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020046",
+      "label": "feeding problem",
+      "ontology_id": "SYMP:0020046",
+      "aliases": [
+        "feeding problem"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000285",
+      "label": "flaccid paralysis",
+      "ontology_id": "SYMP:0000285",
+      "aliases": [
+        "flaccid paralysis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000861",
+      "label": "freezing hypokinesia",
+      "ontology_id": "SYMP:0000861",
+      "aliases": [
+        "freezing hypokinesia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000851",
+      "label": "gross hematuria",
+      "ontology_id": "SYMP:0000851",
+      "aliases": [
+        "gross hematuria"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000440",
+      "label": "hair loss",
+      "ontology_id": "SYMP:0000440",
+      "aliases": [
+        "hair loss"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020044",
+      "label": "hair shedding",
+      "ontology_id": "SYMP:0020044",
+      "aliases": [
+        "hair shedding"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019147",
+      "label": "hematemesis",
+      "ontology_id": "SYMP:0019147",
+      "aliases": [
+        "hematemesis",
+        "bloody vomit",
+        "haematemesis",
+        "vomiting blood"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000421",
+      "label": "hematochezia",
+      "ontology_id": "SYMP:0000421",
+      "aliases": [
+        "hematochezia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000293",
+      "label": "hemiparesis",
+      "ontology_id": "SYMP:0000293",
+      "aliases": [
+        "hemiparesis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000295",
+      "label": "hepatic abscess",
+      "ontology_id": "SYMP:0000295",
+      "aliases": [
+        "hepatic abscess",
+        "hepatic abscesses"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000882",
+      "label": "high fever",
+      "ontology_id": "SYMP:0000882",
+      "aliases": [
+        "high fever"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019183",
+      "label": "hyperactivity",
+      "ontology_id": "SYMP:0019183",
+      "aliases": [
+        "hyperactivity"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000836",
+      "label": "hyperalgesia",
+      "ontology_id": "SYMP:0000836",
+      "aliases": [
+        "hyperalgesia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000299",
+      "label": "hyperemia",
+      "ontology_id": "SYMP:0000299",
+      "aliases": [
+        "hyperemia",
+        "hyperaemia",
+        "hyperemic"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000845",
+      "label": "hyperemia of the neck",
+      "ontology_id": "SYMP:0000845",
+      "aliases": [
+        "hyperemia of the neck"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000300",
+      "label": "hyperesthesia",
+      "ontology_id": "SYMP:0000300",
+      "aliases": [
+        "hyperesthesia",
+        "hyperaesthesia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000854",
+      "label": "hypermenorrhea",
+      "ontology_id": "SYMP:0000854",
+      "aliases": [
+        "hypermenorrhea"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000886",
+      "label": "hyperpyrexia",
+      "ontology_id": "SYMP:0000886",
+      "aliases": [
+        "hyperpyrexia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000582",
+      "label": "hypersomnia",
+      "ontology_id": "SYMP:0000582",
+      "aliases": [
+        "hypersomnia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000601",
+      "label": "hyperventilation",
+      "ontology_id": "SYMP:0000601",
+      "aliases": [
+        "hyperventilation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000835",
+      "label": "hypoalgesia",
+      "ontology_id": "SYMP:0000835",
+      "aliases": [
+        "hypoalgesia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000428",
+      "label": "hypoventilation",
+      "ontology_id": "SYMP:0000428",
+      "aliases": [
+        "hypoventilation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000304",
+      "label": "impaired coordination",
+      "ontology_id": "SYMP:0000304",
+      "aliases": [
+        "impaired coordination"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000215",
+      "label": "inability to comprehend speech",
+      "ontology_id": "SYMP:0000215",
+      "aliases": [
+        "inability to comprehend speech"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000306",
+      "label": "inability to feed",
+      "ontology_id": "SYMP:0000306",
+      "aliases": [
+        "inability to feed"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000217",
+      "label": "inability to form words",
+      "ontology_id": "SYMP:0000217",
+      "aliases": [
+        "inability to form words"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000216",
+      "label": "inability to speak",
+      "ontology_id": "SYMP:0000216",
+      "aliases": [
+        "inability to speak"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000164",
+      "label": "incoordination",
+      "ontology_id": "SYMP:0000164",
+      "aliases": [
+        "incoordination",
+        "lack of coordination"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000246",
+      "label": "increased appetite",
+      "ontology_id": "SYMP:0000246",
+      "aliases": [
+        "increased appetite"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000571",
+      "label": "insomnia",
+      "ontology_id": "SYMP:0000571",
+      "aliases": [
+        "insomnia",
+        "agrypnia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019189",
+      "label": "intracerebral hemorrhage",
+      "ontology_id": "SYMP:0019189",
+      "aliases": [
+        "intracerebral hemorrhage"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019188",
+      "label": "intracranial hemorrhage",
+      "ontology_id": "SYMP:0019188",
+      "aliases": [
+        "intracranial hemorrhage"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000654",
+      "label": "irritability",
+      "ontology_id": "SYMP:0000654",
+      "aliases": [
+        "irritability",
+        "inconsolability"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000075",
+      "label": "lethargy",
+      "ontology_id": "SYMP:0000075",
+      "aliases": [
+        "lethargy"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019179",
+      "label": "lightheadedness",
+      "ontology_id": "SYMP:0019179",
+      "aliases": [
+        "lightheadedness",
+        "light-headedness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000340",
+      "label": "limb edema",
+      "ontology_id": "SYMP:0000340",
+      "aliases": [
+        "limb edema",
+        "limb oedema",
+        "oedema of the limbs"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019184",
+      "label": "limited attention",
+      "ontology_id": "SYMP:0019184",
+      "aliases": [
+        "limited attention"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000318",
+      "label": "loss of balance",
+      "ontology_id": "SYMP:0000318",
+      "aliases": [
+        "loss of balance"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000322",
+      "label": "low birth weight",
+      "ontology_id": "SYMP:0000322",
+      "aliases": [
+        "low birth weight"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000636",
+      "label": "maculopapular rash",
+      "ontology_id": "SYMP:0000636",
+      "aliases": [
+        "maculopapular rash"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000323",
+      "label": "melena",
+      "ontology_id": "SYMP:0000323",
+      "aliases": [
+        "melena",
+        "melaena"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000855",
+      "label": "metrorrhagia",
+      "ontology_id": "SYMP:0000855",
+      "aliases": [
+        "metrorrhagia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000091",
+      "label": "mild encephalitis",
+      "ontology_id": "SYMP:0000091",
+      "aliases": [
+        "mild encephalitis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000881",
+      "label": "mild fever",
+      "ontology_id": "SYMP:0000881",
+      "aliases": [
+        "mild fever"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000502",
+      "label": "mixed incontinence (female) (male)",
+      "ontology_id": "SYMP:0000502",
+      "aliases": [
+        "mixed incontinence (female) (male)"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000848",
+      "label": "motor paralysis",
+      "ontology_id": "SYMP:0000848",
+      "aliases": [
+        "motor paralysis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000606",
+      "label": "nocturnal enuresis",
+      "ontology_id": "SYMP:0000606",
+      "aliases": [
+        "nocturnal enuresis",
+        "bed wetting",
+        "nighttime incontinence"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019186",
+      "label": "obsessive interests",
+      "ontology_id": "SYMP:0019186",
+      "aliases": [
+        "obsessive interests"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000602",
+      "label": "orthopnea",
+      "ontology_id": "SYMP:0000602",
+      "aliases": [
+        "orthopnea"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000586",
+      "label": "overflow incontinence",
+      "ontology_id": "SYMP:0000586",
+      "aliases": [
+        "overflow incontinence"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020018",
+      "label": "overweight",
+      "ontology_id": "SYMP:0020018",
+      "aliases": [
+        "overweight",
+        "obesity"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000099",
+      "label": "pain",
+      "ontology_id": "SYMP:0000099",
+      "aliases": [
+        "pain"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000344",
+      "label": "palpebral edema",
+      "ontology_id": "SYMP:0000344",
+      "aliases": [
+        "palpebral edema",
+        "edema of the eyelid"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000345",
+      "label": "panting respiration",
+      "ontology_id": "SYMP:0000345",
+      "aliases": [
+        "panting respiration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000638",
+      "label": "papular rash",
+      "ontology_id": "SYMP:0000638",
+      "aliases": [
+        "papular rash"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000659",
+      "label": "pareses",
+      "ontology_id": "SYMP:0000659",
+      "aliases": [
+        "pareses",
+        "partial paralysis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020033",
+      "label": "paroxysmal cough",
+      "ontology_id": "SYMP:0020033",
+      "aliases": [
+        "paroxysmal cough"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000887",
+      "label": "Pel-Epstein fever",
+      "ontology_id": "SYMP:0000887",
+      "aliases": [
+        "pel-epstein fever"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000481",
+      "label": "persistent vegetative state",
+      "ontology_id": "SYMP:0000481",
+      "aliases": [
+        "persistent vegetative state"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000218",
+      "label": "poor enunciation",
+      "ontology_id": "SYMP:0000218",
+      "aliases": [
+        "poor enunciation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000355",
+      "label": "poor feeding",
+      "ontology_id": "SYMP:0000355",
+      "aliases": [
+        "poor feeding"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000533",
+      "label": "post-void dribbling",
+      "ontology_id": "SYMP:0000533",
+      "aliases": [
+        "post-void dribbling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000860",
+      "label": "postural instability hypokinesia",
+      "ontology_id": "SYMP:0000860",
+      "aliases": [
+        "postural instability hypokinesia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000880",
+      "label": "prolonged fever",
+      "ontology_id": "SYMP:0000880",
+      "aliases": [
+        "prolonged fever"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000365",
+      "label": "prostatic abscess",
+      "ontology_id": "SYMP:0000365",
+      "aliases": [
+        "prostatic abscess"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000366",
+      "label": "prostatic infection",
+      "ontology_id": "SYMP:0000366",
+      "aliases": [
+        "prostatic infection"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000660",
+      "label": "purpuric rash",
+      "ontology_id": "SYMP:0000660",
+      "aliases": [
+        "purpuric rash"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000118",
+      "label": "rales",
+      "ontology_id": "SYMP:0000118",
+      "aliases": [
+        "rales",
+        "crackles",
+        "crepitations"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000730",
+      "label": "rapid respiration",
+      "ontology_id": "SYMP:0000730",
+      "aliases": [
+        "rapid respiration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000889",
+      "label": "remittent fever",
+      "ontology_id": "SYMP:0000889",
+      "aliases": [
+        "remittent fever"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019187",
+      "label": "repetitive behavior",
+      "ontology_id": "SYMP:0019187",
+      "aliases": [
+        "repetitive behavior",
+        "stimming"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000371",
+      "label": "respiratory paralysis",
+      "ontology_id": "SYMP:0000371",
+      "aliases": [
+        "respiratory paralysis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000859",
+      "label": "rigidity hypokinesia",
+      "ontology_id": "SYMP:0000859",
+      "aliases": [
+        "rigidity hypokinesia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020054",
+      "label": "severe mammary gland inflammation",
+      "ontology_id": "SYMP:0020054",
+      "aliases": [
+        "severe mammary gland inflammation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000568",
+      "label": "short stature",
+      "ontology_id": "SYMP:0000568",
+      "aliases": [
+        "short stature"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000715",
+      "label": "skin desquamation",
+      "ontology_id": "SYMP:0000715",
+      "aliases": [
+        "skin desquamation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000136",
+      "label": "skin ulcer",
+      "ontology_id": "SYMP:0000136",
+      "aliases": [
+        "skin ulcer"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000589",
+      "label": "slowing of urinary stream",
+      "ontology_id": "SYMP:0000589",
+      "aliases": [
+        "slowing of urinary stream"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000847",
+      "label": "spastic paralysis",
+      "ontology_id": "SYMP:0000847",
+      "aliases": [
+        "spastic paralysis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000572",
+      "label": "splitting of urinary stream",
+      "ontology_id": "SYMP:0000572",
+      "aliases": [
+        "splitting of urinary stream"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000199",
+      "label": "spontaneous abortion",
+      "ontology_id": "SYMP:0000199",
+      "aliases": [
+        "spontaneous abortion"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000853",
+      "label": "stress incontinence",
+      "ontology_id": "SYMP:0000853",
+      "aliases": [
+        "stress incontinence"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000513",
+      "label": "stridor",
+      "ontology_id": "SYMP:0000513",
+      "aliases": [
+        "stridor"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000389",
+      "label": "stupor",
+      "ontology_id": "SYMP:0000389",
+      "aliases": [
+        "stupor"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019190",
+      "label": "subdural hemorrhage",
+      "ontology_id": "SYMP:0019190",
+      "aliases": [
+        "subdural hemorrhage",
+        "subdural hematoma"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000608",
+      "label": "syncope and collapse",
+      "ontology_id": "SYMP:0000608",
+      "aliases": [
+        "syncope and collapse"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000529",
+      "label": "tachycardia",
+      "ontology_id": "SYMP:0000529",
+      "aliases": [
+        "tachycardia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000603",
+      "label": "tachypnea",
+      "ontology_id": "SYMP:0000603",
+      "aliases": [
+        "tachypnea",
+        "rapid breathing"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000327",
+      "label": "tetanic convulsion",
+      "ontology_id": "SYMP:0000327",
+      "aliases": [
+        "tetanic convulsion",
+        "tetanic convulsions"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000525",
+      "label": "transient alteration of awareness",
+      "ontology_id": "SYMP:0000525",
+      "aliases": [
+        "transient alteration of awareness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000878",
+      "label": "transient fever",
+      "ontology_id": "SYMP:0000878",
+      "aliases": [
+        "transient fever"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000544",
+      "label": "transient paralysis of limb",
+      "ontology_id": "SYMP:0000544",
+      "aliases": [
+        "transient paralysis of limb"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000475",
+      "label": "underweight",
+      "ontology_id": "SYMP:0000475",
+      "aliases": [
+        "underweight"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000532",
+      "label": "urge incontinence",
+      "ontology_id": "SYMP:0000532",
+      "aliases": [
+        "urge incontinence"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000185",
+      "label": "weariness",
+      "ontology_id": "SYMP:0000185",
+      "aliases": [
+        "weariness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000403",
+      "label": "weight gain",
+      "ontology_id": "SYMP:0000403",
+      "aliases": [
+        "weight gain",
+        "gain of weight"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000178",
+      "label": "weight loss",
+      "ontology_id": "SYMP:0000178",
+      "aliases": [
+        "weight loss",
+        "loss of weight"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020027",
+      "label": "wet cough",
+      "ontology_id": "SYMP:0020027",
+      "aliases": [
+        "wet cough",
+        "productive cough"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000519",
+      "label": "abnormal feces",
+      "ontology_id": "SYMP:0000519",
+      "aliases": [
+        "abnormal feces"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000669",
+      "label": "abnormal hemistanding",
+      "ontology_id": "SYMP:0000669",
+      "aliases": [
+        "abnormal hemistanding"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000670",
+      "label": "abnormal hemiwalking",
+      "ontology_id": "SYMP:0000670",
+      "aliases": [
+        "abnormal hemiwalking"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000195",
+      "label": "abnormal hemiwalking hemistanding",
+      "ontology_id": "SYMP:0000195",
+      "aliases": [
+        "abnormal hemiwalking hemistanding"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000452",
+      "label": "abnormal sputum",
+      "ontology_id": "SYMP:0000452",
+      "aliases": [
+        "abnormal sputum"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020021",
+      "label": "abnormal wound healing",
+      "ontology_id": "SYMP:0020021",
+      "aliases": [
+        "abnormal wound healing"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020003",
+      "label": "acholic stool",
+      "ontology_id": "SYMP:0020003",
+      "aliases": [
+        "acholic stool",
+        "clay-colored bowel movement"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000200",
+      "label": "acute arthritis",
+      "ontology_id": "SYMP:0000200",
+      "aliases": [
+        "acute arthritis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000674",
+      "label": "acute cranial nerve dysfunction",
+      "ontology_id": "SYMP:0000674",
+      "aliases": [
+        "acute cranial nerve dysfunction"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000677",
+      "label": "acute gastroenteritis",
+      "ontology_id": "SYMP:0000677",
+      "aliases": [
+        "acute gastroenteritis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000206",
+      "label": "acute suppurative parotiditis",
+      "ontology_id": "SYMP:0000206",
+      "aliases": [
+        "acute suppurative parotiditis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020002",
+      "label": "anal abscess",
+      "ontology_id": "SYMP:0020002",
+      "aliases": [
+        "anal abscess"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000220",
+      "label": "areflexia",
+      "ontology_id": "SYMP:0000220",
+      "aliases": [
+        "areflexia",
+        "absence of neurological reflexes"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000229",
+      "label": "bloody stool",
+      "ontology_id": "SYMP:0000229",
+      "aliases": [
+        "bloody stool",
+        "blood in stool"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000743",
+      "label": "blotchy red rash",
+      "ontology_id": "SYMP:0000743",
+      "aliases": [
+        "blotchy red rash"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000449",
+      "label": "cardiogenic shock",
+      "ontology_id": "SYMP:0000449",
+      "aliases": [
+        "cardiogenic shock"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020026",
+      "label": "chronic inflammation",
+      "ontology_id": "SYMP:0020026",
+      "aliases": [
+        "chronic inflammation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019143",
+      "label": "coagulopathy",
+      "ontology_id": "SYMP:0019143",
+      "aliases": [
+        "coagulopathy"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000194",
+      "label": "conscious proprioception",
+      "ontology_id": "SYMP:0000194",
+      "aliases": [
+        "conscious proprioception"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000491",
+      "label": "continuous leakage of urine",
+      "ontology_id": "SYMP:0000491",
+      "aliases": [
+        "continuous leakage of urine"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000691",
+      "label": "cytopenia",
+      "ontology_id": "SYMP:0000691",
+      "aliases": [
+        "cytopenia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000250",
+      "label": "decreased flexor withdrawal reflex",
+      "ontology_id": "SYMP:0000250",
+      "aliases": [
+        "decreased flexor withdrawal reflex"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000697",
+      "label": "decreased pharyngeal tone",
+      "ontology_id": "SYMP:0000697",
+      "aliases": [
+        "decreased pharyngeal tone"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000256",
+      "label": "diminished gag reflex",
+      "ontology_id": "SYMP:0000256",
+      "aliases": [
+        "diminished gag reflex"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000584",
+      "label": "disruptions of 24-hour sleep-wake cycle",
+      "ontology_id": "SYMP:0000584",
+      "aliases": [
+        "disruptions of 24-hour sleep-wake cycle"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000816",
+      "label": "dysfunctions associated with arousal from sleep",
+      "ontology_id": "SYMP:0000816",
+      "aliases": [
+        "dysfunctions associated with arousal from sleep"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000580",
+      "label": "dysfunctions associated with sleep stages",
+      "ontology_id": "SYMP:0000580",
+      "aliases": [
+        "dysfunctions associated with sleep stages"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000493",
+      "label": "dysphagia",
+      "ontology_id": "SYMP:0000493",
+      "aliases": [
+        "dysphagia",
+        "difficulty in swallowing",
+        "difficulty swallowing",
+        "impaired swallowing"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000810",
+      "label": "epigastric abdominal lump",
+      "ontology_id": "SYMP:0000810",
+      "aliases": [
+        "epigastric abdominal lump"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000802",
+      "label": "epigastric abdominal mass",
+      "ontology_id": "SYMP:0000802",
+      "aliases": [
+        "epigastric abdominal mass"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000469",
+      "label": "epigastric abdominal rigidity",
+      "ontology_id": "SYMP:0000469",
+      "aliases": [
+        "epigastric abdominal rigidity"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000477",
+      "label": "epigastric abdominal swelling",
+      "ontology_id": "SYMP:0000477",
+      "aliases": [
+        "epigastric abdominal swelling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000496",
+      "label": "epigastric abdominal tenderness",
+      "ontology_id": "SYMP:0000496",
+      "aliases": [
+        "epigastric abdominal tenderness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000269",
+      "label": "epileptic seizure",
+      "ontology_id": "SYMP:0000269",
+      "aliases": [
+        "epileptic seizure"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000762",
+      "label": "excess lymphocytes in cerebrospinal fluid",
+      "ontology_id": "SYMP:0000762",
+      "aliases": [
+        "excess lymphocytes in cerebrospinal fluid"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000592",
+      "label": "excessive crying of infant",
+      "ontology_id": "SYMP:0000592",
+      "aliases": [
+        "excessive crying of infant"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000658",
+      "label": "extraocular muscles paralysis",
+      "ontology_id": "SYMP:0000658",
+      "aliases": [
+        "extraocular muscles paralysis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000747",
+      "label": "extreme prostration",
+      "ontology_id": "SYMP:0000747",
+      "aliases": [
+        "extreme prostration"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000706",
+      "label": "facial weakness",
+      "ontology_id": "SYMP:0000706",
+      "aliases": [
+        "facial weakness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000707",
+      "label": "flaccid muscle tone",
+      "ontology_id": "SYMP:0000707",
+      "aliases": [
+        "flaccid muscle tone"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000266",
+      "label": "focal seizure",
+      "ontology_id": "SYMP:0000266",
+      "aliases": [
+        "focal seizure",
+        "partial seizure"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000577",
+      "label": "fussy infant",
+      "ontology_id": "SYMP:0000577",
+      "aliases": [
+        "fussy infant"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000814",
+      "label": "generalized abdominal lump",
+      "ontology_id": "SYMP:0000814",
+      "aliases": [
+        "generalized abdominal lump"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000804",
+      "label": "generalized abdominal mass",
+      "ontology_id": "SYMP:0000804",
+      "aliases": [
+        "generalized abdominal mass"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000468",
+      "label": "generalized abdominal rigidity",
+      "ontology_id": "SYMP:0000468",
+      "aliases": [
+        "generalized abdominal rigidity"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000549",
+      "label": "generalized abdominal swelling",
+      "ontology_id": "SYMP:0000549",
+      "aliases": [
+        "generalized abdominal swelling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000498",
+      "label": "generalized abdominal tenderness",
+      "ontology_id": "SYMP:0000498",
+      "aliases": [
+        "generalized abdominal tenderness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000267",
+      "label": "generalized seizure",
+      "ontology_id": "SYMP:0000267",
+      "aliases": [
+        "generalized seizure"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000709",
+      "label": "granulomatous inflammation",
+      "ontology_id": "SYMP:0000709",
+      "aliases": [
+        "granulomatous inflammation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000710",
+      "label": "head pressing",
+      "ontology_id": "SYMP:0000710",
+      "aliases": [
+        "head pressing"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000507",
+      "label": "head swelling",
+      "ontology_id": "SYMP:0000507",
+      "aliases": [
+        "head swelling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019156",
+      "label": "hematogenous",
+      "ontology_id": "SYMP:0019156",
+      "aliases": [
+        "hematogenous"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000749",
+      "label": "hemodynamic instability",
+      "ontology_id": "SYMP:0000749",
+      "aliases": [
+        "hemodynamic instability"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000294",
+      "label": "hemolysis",
+      "ontology_id": "SYMP:0000294",
+      "aliases": [
+        "hemolysis",
+        "haemolysis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000506",
+      "label": "hemorrhage from throat",
+      "ontology_id": "SYMP:0000506",
+      "aliases": [
+        "hemorrhage from throat"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000036",
+      "label": "hemorrhagic gastroenteritis",
+      "ontology_id": "SYMP:0000036",
+      "aliases": [
+        "hemorrhagic gastroenteritis",
+        "haemorrhagic gastroenteritis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000296",
+      "label": "hepatic dysfunction",
+      "ontology_id": "SYMP:0000296",
+      "aliases": [
+        "hepatic dysfunction"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000045",
+      "label": "hepatic necrosis",
+      "ontology_id": "SYMP:0000045",
+      "aliases": [
+        "hepatic necrosis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000460",
+      "label": "hepatomegaly",
+      "ontology_id": "SYMP:0000460",
+      "aliases": [
+        "hepatomegaly",
+        "enlargement of the liver"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000047",
+      "label": "hepatosplenomegaly",
+      "ontology_id": "SYMP:0000047",
+      "aliases": [
+        "hepatosplenomegaly"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020064",
+      "label": "high blood pressure",
+      "ontology_id": "SYMP:0020064",
+      "aliases": [
+        "high blood pressure"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000711",
+      "label": "hind limb paralysis",
+      "ontology_id": "SYMP:0000711",
+      "aliases": [
+        "hind limb paralysis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019181",
+      "label": "hoarseness",
+      "ontology_id": "SYMP:0019181",
+      "aliases": [
+        "hoarseness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000193",
+      "label": "hopping",
+      "ontology_id": "SYMP:0000193",
+      "aliases": [
+        "hopping"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000058",
+      "label": "hyperreflexia",
+      "ontology_id": "SYMP:0000058",
+      "aliases": [
+        "hyperreflexia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019146",
+      "label": "hyponatremia",
+      "ontology_id": "SYMP:0019146",
+      "aliases": [
+        "hyponatremia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000059",
+      "label": "hypotension",
+      "ontology_id": "SYMP:0000059",
+      "aliases": [
+        "hypotension"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000303",
+      "label": "hypoxemia",
+      "ontology_id": "SYMP:0000303",
+      "aliases": [
+        "hypoxemia",
+        "hypoxaemia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000305",
+      "label": "impaired gag reflex",
+      "ontology_id": "SYMP:0000305",
+      "aliases": [
+        "impaired gag reflex"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000817",
+      "label": "inability to concentrate",
+      "ontology_id": "SYMP:0000817",
+      "aliases": [
+        "inability to concentrate"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000308",
+      "label": "inability to swallow",
+      "ontology_id": "SYMP:0000308",
+      "aliases": [
+        "inability to swallow"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000233",
+      "label": "inability to think clearly",
+      "ontology_id": "SYMP:0000233",
+      "aliases": [
+        "inability to think clearly",
+        "clouded sensorium",
+        "decreased sensorium"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000578",
+      "label": "incontinence without sensory awareness",
+      "ontology_id": "SYMP:0000578",
+      "aliases": [
+        "incontinence without sensory awareness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000307",
+      "label": "inibility to stand",
+      "ontology_id": "SYMP:0000307",
+      "aliases": [
+        "inibility to stand"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000753",
+      "label": "intense anxiety",
+      "ontology_id": "SYMP:0000753",
+      "aliases": [
+        "intense anxiety"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000209",
+      "label": "ischemia",
+      "ontology_id": "SYMP:0000209",
+      "aliases": [
+        "ischemia"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000657",
+      "label": "ischemic necrosis of jejunum",
+      "ontology_id": "SYMP:0000657",
+      "aliases": [
+        "ischemic necrosis of jejunum"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000313",
+      "label": "joint inflammation",
+      "ontology_id": "SYMP:0000313",
+      "aliases": [
+        "joint inflammation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000463",
+      "label": "lack of normal physiological development",
+      "ontology_id": "SYMP:0000463",
+      "aliases": [
+        "lack of normal physiological development"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000315",
+      "label": "lateroventral deviation of the head",
+      "ontology_id": "SYMP:0000315",
+      "aliases": [
+        "lateroventral deviation of the head"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000815",
+      "label": "left lower quadrant abdominal lump",
+      "ontology_id": "SYMP:0000815",
+      "aliases": [
+        "left lower quadrant abdominal lump"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000801",
+      "label": "left lower quadrant abdominal mass",
+      "ontology_id": "SYMP:0000801",
+      "aliases": [
+        "left lower quadrant abdominal mass"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000554",
+      "label": "left lower quadrant abdominal rigidity",
+      "ontology_id": "SYMP:0000554",
+      "aliases": [
+        "left lower quadrant abdominal rigidity"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000501",
+      "label": "left lower quadrant abdominal swelling",
+      "ontology_id": "SYMP:0000501",
+      "aliases": [
+        "left lower quadrant abdominal swelling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000483",
+      "label": "left lower quadrant abdominal tenderness",
+      "ontology_id": "SYMP:0000483",
+      "aliases": [
+        "left lower quadrant abdominal tenderness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000811",
+      "label": "left upper quadrant abdominal lump",
+      "ontology_id": "SYMP:0000811",
+      "aliases": [
+        "left upper quadrant abdominal lump"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000800",
+      "label": "left upper quadrant abdominal mass",
+      "ontology_id": "SYMP:0000800",
+      "aliases": [
+        "left upper quadrant abdominal mass"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000470",
+      "label": "left upper quadrant abdominal rigidity",
+      "ontology_id": "SYMP:0000470",
+      "aliases": [
+        "left upper quadrant abdominal rigidity"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000555",
+      "label": "left upper quadrant abdominal swelling",
+      "ontology_id": "SYMP:0000555",
+      "aliases": [
+        "left upper quadrant abdominal swelling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000591",
+      "label": "left upper quadrant abdominal tenderness",
+      "ontology_id": "SYMP:0000591",
+      "aliases": [
+        "left upper quadrant abdominal tenderness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000717",
+      "label": "leg swelling",
+      "ontology_id": "SYMP:0000717",
+      "aliases": [
+        "leg swelling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000864",
+      "label": "lesions in oropharynx",
+      "ontology_id": "SYMP:0000864",
+      "aliases": [
+        "lesions in oropharynx"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000634",
+      "label": "leukocytosis",
+      "ontology_id": "SYMP:0000634",
+      "aliases": [
+        "leukocytosis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000347",
+      "label": "lip paralysis",
+      "ontology_id": "SYMP:0000347",
+      "aliases": [
+        "lip paralysis",
+        "paralysed lips"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000125",
+      "label": "liver inflammation",
+      "ontology_id": "SYMP:0000125",
+      "aliases": [
+        "liver inflammation"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000319",
+      "label": "loss of tendon reflex",
+      "ontology_id": "SYMP:0000319",
+      "aliases": [
+        "loss of tendon reflex"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000692",
+      "label": "low blood pressure",
+      "ontology_id": "SYMP:0000692",
+      "aliases": [
+        "low blood pressure"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0020060",
+      "label": "low white blood cell count",
+      "ontology_id": "SYMP:0020060",
+      "aliases": [
+        "low white blood cell count"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000736",
+      "label": "lymph gland swelling",
+      "ontology_id": "SYMP:0000736",
+      "aliases": [
+        "lymph gland swelling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000426",
+      "label": "macrocytosis",
+      "ontology_id": "SYMP:0000426",
+      "aliases": [
+        "macrocytosis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019144",
+      "label": "microangiopathy",
+      "ontology_id": "SYMP:0019144",
+      "aliases": [
+        "microangiopathy"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000325",
+      "label": "mild bronchitis",
+      "ontology_id": "SYMP:0000325",
+      "aliases": [
+        "mild bronchitis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000723",
+      "label": "multiple abscesses",
+      "ontology_id": "SYMP:0000723",
+      "aliases": [
+        "multiple abscesses"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000808",
+      "label": "multiple sites abdominal lump",
+      "ontology_id": "SYMP:0000808",
+      "aliases": [
+        "multiple sites abdominal lump"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000803",
+      "label": "multiple sites abdominal mass",
+      "ontology_id": "SYMP:0000803",
+      "aliases": [
+        "multiple sites abdominal mass"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000471",
+      "label": "multiple sites abdominal rigidity",
+      "ontology_id": "SYMP:0000471",
+      "aliases": [
+        "multiple sites abdominal rigidity"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000545",
+      "label": "multiple sites abdominal swelling",
+      "ontology_id": "SYMP:0000545",
+      "aliases": [
+        "multiple sites abdominal swelling"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000490",
+      "label": "multiple sites abdominal tenderness",
+      "ontology_id": "SYMP:0000490",
+      "aliases": [
+        "multiple sites abdominal tenderness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000093",
+      "label": "muscle cramp",
+      "ontology_id": "SYMP:0000093",
+      "aliases": [
+        "muscle cramp"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000334",
+      "label": "muscle necrosis",
+      "ontology_id": "SYMP:0000334",
+      "aliases": [
+        "muscle necrosis"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000332",
+      "label": "muscle soreness",
+      "ontology_id": "SYMP:0000332",
+      "aliases": [
+        "muscle soreness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000333",
+      "label": "muscle tenderness",
+      "ontology_id": "SYMP:0000333",
+      "aliases": [
+        "muscle tenderness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0019162",
+      "label": "muscle tightness",
+      "ontology_id": "SYMP:0019162",
+      "aliases": [
+        "muscle tightness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000394",
+      "label": "muscle twitching",
+      "ontology_id": "SYMP:0000394",
+      "aliases": [
+        "muscle twitching"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000094",
+      "label": "muscle weakness",
+      "ontology_id": "SYMP:0000094",
+      "aliases": [
+        "muscle weakness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    },
+    {
+      "id": "SYMP:0000335",
+      "label": "neck weakness",
+      "ontology_id": "SYMP:0000335",
+      "aliases": [
+        "neck weakness"
+      ],
+      "sources": [
+        "SYMP"
+      ]
+    }
+  ]
+}

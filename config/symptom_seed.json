@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "maximum_features": 517,
+  "sources": {
+    "NIH_PK": {
+      "title": "Pakistan NIH seasonal influenza advisory 2026–2027",
+      "section": "8. Required surveillance measures",
+      "url": "https://www.nih.org.pk/wp-content/uploads/2026/11/Advisory%20for%20prevention%20and%20control%20of%20Seasonal%20Influenza%20%282026-2027%29.pdf#page=4"
+    },
+    "CDC_FLU": {
+      "title": "CDC Signs and Symptoms of Flu",
+      "section": "Symptoms",
+      "url": "https://www.cdc.gov/flu/signs-symptoms/index.html"
+    }
+  },
+  "concepts": [
+    {"id": "fever", "aliases": ["fever", "fevers", "febrile", "feverish"], "sources": ["NIH_PK", "CDC_FLU"]},
+    {"id": "cough", "aliases": ["cough", "coughing", "coughs"], "sources": ["NIH_PK", "CDC_FLU"]},
+    {"id": "chills", "aliases": ["chills", "shivering"], "sources": ["CDC_FLU"]},
+    {"id": "sore_throat", "aliases": ["sore throat", "throat pain"], "sources": ["CDC_FLU"]},
+    {"id": "runny_nose", "aliases": ["runny nose", "rhinorrhea"], "sources": ["CDC_FLU"]},
+    {"id": "nasal_congestion", "aliases": ["stuffy nose", "nasal congestion", "blocked nose"], "sources": ["CDC_FLU"]},
+    {"id": "body_aches", "aliases": ["body aches", "body ache", "muscle aches", "myalgia", "myalgias"], "sources": ["CDC_FLU"]},
+    {"id": "headache", "aliases": ["headache", "headaches", "head pain"], "sources": ["CDC_FLU"]},
+    {"id": "fatigue", "aliases": ["fatigue", "tiredness", "feeling tired"], "sources": ["CDC_FLU"]},
+    {"id": "vomiting", "aliases": ["vomiting", "vomit", "throwing up", "emesis"], "sources": ["CDC_FLU"]},
+    {"id": "diarrhea", "aliases": ["diarrhea", "diarrhoea", "loose stools"], "sources": ["CDC_FLU"]}
+  ]
+}

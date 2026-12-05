@@ -1,0 +1,27 @@
+{
+  "DRAP_PK": {
+    "label": "Pakistan DRAP registry examples",
+    "items": [
+      {"drug": "oseltamivir", "product": "Arsomivir", "registration": "106262", "manufacturer_id": "ARSONS", "manufacturer": "Arsons Pharmaceutical Industries", "source": "https://e.dra.gov.pk/public/price?page=906"},
+      {"drug": "oseltamivir", "product": "Ozenta", "registration": "042218", "manufacturer_id": "HILTON", "manufacturer": "Hilton Pharma", "source": "https://e.dra.gov.pk/public/price?page=1011"},
+      {"drug": "oseltamivir", "product": "Oslem", "registration": "089180", "manufacturer_id": "HIGH_Q", "manufacturer": "High-Q Pharmaceuticals", "source": "https://e.dra.gov.pk/public/price?page=455"},
+      {"drug": "oseltamivir", "product": "Oselvir", "registration": "106021", "manufacturer_id": "TITLIS", "manufacturer": "Titlis Pharma (Private) Limited", "source": "https://e.dra.gov.pk/public/price?page=215"},
+      {"drug": "oseltamivir", "product": "Mediosta", "registration": "107264", "manufacturer_id": "MEDIPAK", "manufacturer": "Medipak Limited", "source": "https://e.dra.gov.pk/public/price?page=221"}
+    ]
+  },
+  "FDA_US": {
+    "label": "United States DailyMed label examples",
+    "items": [
+      {"drug": "baloxavir marboxil", "product": "Xofluza", "manufacturer_id": "GENENTECH", "manufacturer": "Genentech", "source": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e49e1a61-1b7c-4be5-ac84-af6240b511e7"}
+    ]
+  },
+  "GLOBAL_REFERENCE": {
+    "label": "International influenza antiviral references",
+    "items": [
+      {"drug": "oseltamivir", "source": "https://www.who.int/publications/i/item/9789240097759/"},
+      {"drug": "baloxavir marboxil", "source": "https://www.who.int/publications/i/item/9789240097759/"},
+      {"drug": "zanamivir", "source": "https://www.fda.gov/drugs/buying-using-medicine-safely/influenza-flu-antiviral-drugs-and-related-information"},
+      {"drug": "peramivir", "source": "https://www.fda.gov/drugs/buying-using-medicine-safely/influenza-flu-antiviral-drugs-and-related-information"}
+    ]
+  }
+}

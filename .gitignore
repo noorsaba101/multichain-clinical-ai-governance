@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+multichain.conf
+wallet.dat
+/data/
+/models/
+/results/
+/mimic-iv-*/

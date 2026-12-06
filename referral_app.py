@@ -381,9 +381,7 @@ def render_design():
     st.caption("REFERRAL_REPORT.md contains the labeled architecture, module algorithms, and exam walkthrough.")
 
 
-def render():
-    st.set_page_config(page_title="Referral Collaboration", layout="wide")
-    st.title("Cross-provider referral")
+def render_referral():
     st.caption("Synthetic exam cases. Triage, Specialist, and Scheduling each have a registered identity.")
     workflow, design = st.tabs(("Run referral", "Design & governance"))
     with workflow:
@@ -392,4 +390,7 @@ def render():
         render_design()
 
 
-render()
+if __name__ == "__main__":
+    st.set_page_config(page_title="Referral Collaboration", layout="wide")
+    st.title("Cross-provider referral")
+    render_referral()

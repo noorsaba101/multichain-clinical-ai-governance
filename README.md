@@ -1,15 +1,19 @@
 # multichain-clinical-ai-governance
 An educational project using up to 517 normalized symptom features from MIMIC-IV-ED 2.2, three classifiers (Random Forest, SVM, and Gradient Boosting), and MultiChain rules for regional medicine lookup and governance auditing.
 
-[CLINICAL_GOVERNANCE_REPORT.md](CLINICAL_GOVERNANCE_REPORT.md) has the exam walkthrough, full ED training results, and verification of the live MultiChain filter. Launch the local app with:
+## Run both exam demos
+
+Install the dependencies and start Streamlit once from the repository root.
 
 ```powershell
+python -m pip install -r requirements.txt
 python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
 ```
 
-## Collaborative referral exam demo
+Open [the local app](http://127.0.0.1:8501) and select a main tab.
 
-[REFERRAL_REPORT.md](REFERRAL_REPORT.md) contains the architecture, module algorithms, and steps to run the separate referral app on port 8502.
+- **Clinical governance** uses the ClinicalGovernance MultiChain node. The report covers the exam walkthrough, ED training results, and live stream filter. [Clinical governance report](CLINICAL_GOVERNANCE_REPORT.md)
+- **Collaborative referral** supports the ReferralGovernance MultiChain node and an in-memory rehearsal. The report covers the architecture, module algorithms, and demo steps. [Referral report](REFERRAL_REPORT.md)
 
 ## Cohort and symptom coverage
 

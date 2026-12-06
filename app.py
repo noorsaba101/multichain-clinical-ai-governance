@@ -22,10 +22,6 @@ MASTER_POLICY = ROOT / "samples/policies/master_v3.json"
 MODEL_NAMES = {"random_forest": "Random Forest", "svm": "SVM", "gradient_boosting": "Gradient Boosting"}
 
 
-st.set_page_config(page_title="Clinical AI Governance Lab", layout="wide")
-st.title("Clinical AI Governance Lab")
-
-
 @st.cache_resource
 def case_coordinator(show_raw_spans):
     return Coordinator(neural=show_raw_spans)
@@ -507,73 +503,101 @@ def render_archive_commands():
                 st.markdown(part)
 
 
-cases, editor, streams, archive = st.tabs(("Run case", "Smart contract policy", "MultiChain streams", "Archive"))
-with cases:
-    render_case()
-with editor:
-    render_policy_editor()
-with streams:
-    render_streams()
-with archive:
-    performance, training, symptoms, governance, walkthrough, commands = st.tabs((
-        "Model performance", "Data & training", "Symptoms & diagnosis codes",
-        "Governance", "Exam walkthrough", "Commands",
+def render_clinical():
+    cases, editor, streams, reference = st.tabs((
+        "Run case", "Smart contract policy", "MultiChain streams", "Design & reference",
     ))
-    evaluation = None
-    with performance:
-        st.subheader("Held-out model results")
-        metrics_path = MODEL_DIR / "metrics.json"
-        try:
-            report = json.loads(metrics_path.read_text(encoding="utf-8"))
-            render_model_performance(report, metrics_path)
-            evaluation = report
-        except FileNotFoundError:
-            st.info("The saved evaluation file is unavailable in this checkout.")
-        except (OSError, KeyError, TypeError, ValueError) as exc:
-            st.error(f"Could not load saved evaluation metrics: {exc}")
-    with training:
-        render_data_and_training(evaluation)
-    with symptoms:
-        st.subheader("Symptom statuses")
-        st.dataframe([
-            {"Status": "present", "Meaning": "Reported for the person being assessed.",
-             "Example": "I have a cough."},
-            {"Status": "negated", "Meaning": "Reported as absent.",
-             "Example": "I have no cough."},
-            {"Status": "uncertain", "Meaning": "Reported as a possibility.",
-             "Example": "I might have chills."},
-            {"Status": "other_person", "Meaning": "Reported for someone else.",
-             "Example": "My sister has fever, cough, and body aches."},
-        ], hide_index=True)
-        st.caption("Prediction requires at least two distinct symptoms marked present that the fitted models can use. "
-                   "Random Forest, SVM, and Gradient Boosting then vote on the diagnosis label.")
-        st.markdown(
-            "BioBERT tags spans. The app normalizes them to vocabulary features and assigns their status. "
-            "In the fictional family-story PDF, the sister's symptoms are marked as other_person. "
-            "The speaker's denied cough and possible chills leave too few confirmed features for a vote."
-        )
+    with cases:
+        render_case()
+    with editor:
+        render_policy_editor()
+    with streams:
+        render_streams()
+    with reference:
+        performance, training, symptoms, governance, walkthrough, commands = st.tabs((
+            "Model performance", "Data & training", "Symptoms & diagnosis codes",
+            "Governance", "Exam walkthrough", "Commands",
+        ))
+        evaluation = None
+        with performance:
+            st.subheader("Held-out model results")
+            metrics_path = MODEL_DIR / "metrics.json"
+            try:
+                report = json.loads(metrics_path.read_text(encoding="utf-8"))
+                render_model_performance(report, metrics_path)
+                evaluation = report
+            except FileNotFoundError:
+                st.info("The saved evaluation file is unavailable in this checkout.")
+            except (OSError, KeyError, TypeError, ValueError) as exc:
+                st.error(f"Could not load saved evaluation metrics: {exc}")
+        with training:
+            render_data_and_training(evaluation)
+        with symptoms:
+            st.subheader("Symptom statuses")
+            st.dataframe([
+                {"Status": "present", "Meaning": "Reported for the person being assessed.",
+                 "Example": "I have a cough."},
+                {"Status": "negated", "Meaning": "Reported as absent.",
+                 "Example": "I have no cough."},
+                {"Status": "uncertain", "Meaning": "Reported as a possibility.",
+                 "Example": "I might have chills."},
+                {"Status": "other_person", "Meaning": "Reported for someone else.",
+                 "Example": "My sister has fever, cough, and body aches."},
+            ], hide_index=True)
+            st.caption("Prediction requires at least two distinct symptoms marked present that the fitted models can use. "
+                       "Random Forest, SVM, and Gradient Boosting then vote on the diagnosis label.")
+            st.markdown(
+                "BioBERT tags spans. The app normalizes them to vocabulary features and assigns their status. "
+                "In the fictional family-story PDF, the sister's symptoms are marked as other_person. "
+                "The speaker's denied cough and possible chills leave too few confirmed features for a vote."
+            )
 
-        st.subheader("Diagnosis codes used to assign labels")
-        st.markdown(
-            "For each visit, we assigned a training label from the first-listed emergency department diagnosis "
-            "code. The models use symptom features to predict that label."
-        )
-        st.table([
-            {"Model label": "Influenza", "ICD-9-CM": "487–488", "ICD-10-CM": "J09–J11"},
-            {"Model label": "Other acute respiratory infection", "ICD-9-CM": "460–466, 480–486",
-             "ICD-10-CM": "J00–J06, J12–J18, J20–J22"},
-            {"Model label": "Other condition", "ICD-9-CM": "All remaining codes",
-             "ICD-10-CM": "All remaining codes"},
-        ])
-        st.markdown(
-            "The second label includes codes for the common cold, acute bronchitis, and pneumonia. "
-            "In the full cohort, **7,486 of 12,582** visits in this label had a first-listed code in the "
-            "pneumonia ranges (ICD-9-CM 480–486 or ICD-10-CM J12–J18). "
-            "These ranges cover pneumonia broadly. Community-acquired status needs separate clinical documentation."
-        )
-    with governance:
-        render_archive_governance()
-    with walkthrough:
-        render_exam_walkthrough()
-    with commands:
-        render_archive_commands()
+            st.subheader("Diagnosis codes used to assign labels")
+            st.markdown(
+                "For each visit, we assigned a training label from the first-listed emergency department diagnosis "
+                "code. The models use symptom features to predict that label."
+            )
+            st.table([
+                {"Model label": "Influenza", "ICD-9-CM": "487–488", "ICD-10-CM": "J09–J11"},
+                {"Model label": "Other acute respiratory infection", "ICD-9-CM": "460–466, 480–486",
+                 "ICD-10-CM": "J00–J06, J12–J18, J20–J22"},
+                {"Model label": "Other condition", "ICD-9-CM": "All remaining codes",
+                 "ICD-10-CM": "All remaining codes"},
+            ])
+            st.markdown(
+                "The second label includes codes for the common cold, acute bronchitis, and pneumonia. "
+                "In the full cohort, **7,486 of 12,582** visits in this label had a first-listed code in the "
+                "pneumonia ranges (ICD-9-CM 480–486 or ICD-10-CM J12–J18). "
+                "These ranges cover pneumonia broadly. Community-acquired status needs separate clinical documentation."
+            )
+        with governance:
+            render_archive_governance()
+        with walkthrough:
+            render_exam_walkthrough()
+        with commands:
+            render_archive_commands()
+
+
+def main():
+    st.set_page_config(page_title="Clinical AI Governance Lab", layout="wide")
+    st.title("Clinical AI Governance Lab")
+    clinical, referral = st.tabs(("Clinical governance", "Collaborative referral"))
+    with clinical:
+        render_clinical()
+    with referral:
+        try:
+            from referral_app import render_referral
+        except ModuleNotFoundError as exc:
+            if exc.name != "cryptography":
+                raise
+            st.warning(
+                "Collaborative referral needs cryptography. Install the requirements with the same Python "
+                "you used to launch Streamlit, then restart the app."
+            )
+            st.code("python -m pip install -r requirements.txt", language="powershell")
+        else:
+            render_referral()
+
+
+if __name__ == "__main__":
+    main()

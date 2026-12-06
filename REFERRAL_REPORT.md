@@ -40,22 +40,36 @@ The gateway enforces policy before it delivers a payload. The deployed JavaScrip
 
 ## Run the demo
 
-From the original repository folder, install the demo requirements and use the isolated referral chain:
+From the repository root in CMD or PowerShell, install dependencies before the first shared app run. Use the same Python for the installation and launch. One Streamlit process serves both tabs.
 
 ```powershell
-python -m pip install -r requirements-referral.txt
+python -m pip install -r requirements.txt
+python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
+```
+
+Open [the local app](http://127.0.0.1:8501) and select **Collaborative referral**, then **Run referral**. **Local rehearsal** is available from that tab. **Design & governance** summarizes the access checks and both policy modes.
+
+### Enable live referral auditing
+
+Run these commands in PowerShell from the repository root. Create `ReferralGovernance` once:
+
+```powershell
 & '..\multichain-windows-2.3.3\multichain-util.exe' create ReferralGovernance -default-network-port=6491 -default-rpc-port=6490
+```
+
+Start the referral node in its own terminal when you want live audit transactions:
+
+```powershell
 & '..\multichain-windows-2.3.3\multichaind.exe' ReferralGovernance -rpcbind=127.0.0.1 -rpcallowip=127.0.0.1
 ```
 
-Create the chain only once. In a second terminal, register the synthetic identities, publish the initial policy, and start Streamlit:
+For the initial setup, register the demo identities and publish the policy from a second terminal:
 
 ```powershell
 python -m clinical_lab.referral_chain setup
-python -m streamlit run referral_app.py --server.address 127.0.0.1 --server.port 8502 --browser.gatherUsageStats false
 ```
 
-Open [Referral Collaboration](http://127.0.0.1:8502) and choose **Run referral**. The **Design & governance** tab summarizes authorization, access control, confidentiality, and both policy modes.
+### Choose a policy source and scenario
 
 - **MultiChain** reads the latest confirmed policy from the local referral node and publishes each audit decision. Expand **Audit events** to show the policy and audit transaction IDs.
 - **Local rehearsal** uses the same gateway checks with a demo policy and keys held in memory. The audit events stay in the current run.

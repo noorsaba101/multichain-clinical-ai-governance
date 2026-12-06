@@ -5,3 +5,4 @@ scikit-learn>=1.4,<2
 threadpoolctl>=3.2,<4
 pypdf>=5,<7
 streamlit>=1.36,<2
+cryptography>=43,<50

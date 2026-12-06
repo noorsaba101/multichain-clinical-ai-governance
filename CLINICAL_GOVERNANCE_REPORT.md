@@ -2,17 +2,18 @@
 
 ## Start here on the exam laptop
 
-From this repository in CMD or PowerShell:
+From the repository root in CMD or PowerShell, install dependencies before the first shared app run. Use the same Python for the installation and the launch.
 
 ```powershell
+python -m pip install -r requirements.txt
 python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
 ```
 
-Open [the local demo](http://127.0.0.1:8501). Use the [sample symptom PDF](output/pdf/synthetic-symptom-case.pdf) or enter the same prompt:
+Open [the local demo](http://127.0.0.1:8501). Switch between **Clinical governance** and **Collaborative referral** in the same browser page. For this walkthrough, select **Clinical governance**. Use the [sample symptom PDF](output/pdf/synthetic-symptom-case.pdf) or enter the same prompt:
 
 > I have fever, cough and body aches.
 
-Open **Archive** for the saved model results, cohort and training details, symptom status examples, governance history, and a short exam walkthrough. **Archive → Commands** shows the Streamlit and MultiChain instructions from this report with a copy button for each command.
+Open **Design & reference** for the saved model results, cohort and training details, symptom status examples, governance history, and a short exam walkthrough. **Design & reference → Commands** shows the Streamlit and MultiChain instructions from this report with a copy button for each command.
 
 ### Show the Pakistan rule and compare catalogs
 
@@ -57,7 +58,7 @@ Additional medicine lookups would need a reliably distinguishable target diagnos
 
 The training script joins `edstays`, `triage`, and `diagnosis` on both patient and visit. It selects the first-listed code (`seq_num = 1`). Influenza uses ICD-9-CM 487–488 and ICD-10-CM J09–J11. Other acute respiratory infection uses ICD-9-CM 460–466 or 480–486 and ICD-10-CM J00–J06, J12–J18, or J20–J22. All other first-listed codes form the third label. Codes and patient IDs are used for labels and grouping only. [CDC influenza group](https://stacks.cdc.gov/view/cdc/123858/cdc_123858_DS1.pdf#page=4), [CMS ICD-10-CM respiratory chapter](https://www.cms.gov/files/document/icd2019-cm-tabular-list-disease-and-injuries-pdf.pdf#page=570)
 
-**Pneumonia within the respiratory group.** An aggregate check of the full MIMIC-IV-ED 2.2 analysis cohort found that **7,486 of 12,582** visits in Other acute respiratory infection had a first-listed pneumonia code (ICD-9-CM 480–486 or ICD-10-CM J12–J18). The count covers pneumonia broadly. Community-acquired status requires separate clinical documentation. The current models predict the broader group, so a pneumonia medicine lookup would need a separately confirmed condition. See **Archive → Data & training** for the cohort finding and **Archive → Symptoms & diagnosis codes** for the ICD code ranges and symptom status examples.
+**Pneumonia within the respiratory group.** An aggregate check of the full MIMIC-IV-ED 2.2 analysis cohort found that **7,486 of 12,582** visits in Other acute respiratory infection had a first-listed pneumonia code (ICD-9-CM 480–486 or ICD-10-CM J12–J18). The count covers pneumonia broadly. Community-acquired status requires separate clinical documentation. The current models predict the broader group, so a pneumonia medicine lookup would need a separately confirmed condition. See **Design & reference → Data & training** for the cohort finding and **Design & reference → Symptoms & diagnosis codes** for the ICD code ranges and symptom status examples.
 
 ## Models and measured results
 
@@ -85,7 +86,7 @@ Balancing gives each class equal influence during training and evaluation. The c
 
 An ensemble tie counts as an incorrect prediction in the evaluation. The live app also abstains with fewer than two supported symptoms.
 
-The training script saves the full evaluation, including raw accuracy on the original class mix, to `models/ed22_balanced/metrics.json`. In the browser, **Archive → Model performance** reads that file and shows the held-out results. **Archive → Data & training** shows the patient split and class counts. Running a new case uses the trained models and leaves the archived scores unchanged. To reproduce the run, use:
+The training script saves the full evaluation, including raw accuracy on the original class mix, to `models/ed22_balanced/metrics.json`. In the browser, **Design & reference → Model performance** reads that file and shows the held-out results. **Design & reference → Data & training** shows the patient split and class counts. Running a new case uses the trained models and leaves the archived scores unchanged. To reproduce the run, use:
 
 ```powershell
 python -m clinical_lab.train --ed-root ..\mimic-iv-ed-2.2
@@ -114,7 +115,7 @@ The PDF upload is designed for fictional symptom reports with selectable text. U
 
 ### Symptom statuses
 
-The symptom matcher uses a vocabulary and nearby wording to label each mention. The status describes what the text says about the symptom. The same reference table is available in **Archive → Symptoms & diagnosis codes**.
+The symptom matcher uses a vocabulary and nearby wording to label each mention. The status describes what the text says about the symptom. The same reference table is available in **Design & reference → Symptoms & diagnosis codes**.
 
 | Status | Meaning | Example |
 |---|---|---|
@@ -276,7 +277,13 @@ python -m clinical_lab.governance status
 
 ### Start and stop Streamlit
 
-Start the browser app from CMD:
+Before the first shared app run, install the dependencies from the repository root with the Python you will use to launch Streamlit.
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Start the shared app from CMD:
 
 ```bat
 cd /d "C:\D\PhD\1\Blockchain\final-practical\multichain-clinical-ai-governance"
@@ -300,7 +307,7 @@ Get-NetTCPConnection -LocalPort 8501 -State Listen | Select-Object OwningProcess
 Stop-Process -Id 12345
 ```
 
-These steps manage the Streamlit app on port `8501`. MultiChain runs separately on RPC port `6488`.
+The shared Streamlit app serves both tabs at port `8501`. The clinical MultiChain node runs on RPC port `6488`. To publish referral audit events, start the referral node as well. [Referral node setup](REFERRAL_REPORT.md#enable-live-referral-auditing)
 
 ### Sample cases and fresh setup
 

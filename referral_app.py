@@ -116,6 +116,19 @@ def render_availability_proposal(run):
 def render_result(mode, run, *, custom=False, ended=False):
     result = run.result
     hops = result["hops"]
+    last_hop = hops[-1]
+    event = last_hop["event"]
+    decision = event["decision"]
+    summary = f"{decision} · {event['forwarded_fields']} delivered · {event['removed_fields']} removed"
+    if len(hops) > 1:
+        summary += f" · {result['scheduler_encrypted_history']} retained"
+    explanation = handoff_explanation(last_hop)
+    if decision == "DENY":
+        blocked = "Triage handoff blocked." if len(hops) == 1 else "Booking blocked."
+        explanation = f"{blocked} {explanation}"
+    show_outcome = {"ALLOW": st.success, "REDACTED": st.warning, "DENY": st.error}[decision]
+    show_outcome(f"**{summary}**\n\n{explanation}")
+
     st.subheader("Handoff decisions")
     st.dataframe([
         {"From": hop["event"]["sender"], "To": hop["event"]["recipient"],
@@ -123,13 +136,6 @@ def render_result(mode, run, *, custom=False, ended=False):
          "Fields delivered": hop["event"]["forwarded_fields"], "Fields removed": hop["event"]["removed_fields"]}
         for hop in hops
     ], hide_index=True)
-    last_hop = hops[-1]
-    explanation = handoff_explanation(last_hop)
-    if last_hop["event"]["decision"] == "DENY":
-        heading = "Triage handoff blocked." if len(hops) == 1 else "Booking blocked."
-        st.warning(f"{heading} {explanation}")
-    else:
-        st.write(explanation)
 
     if custom:
         render_availability_proposal(run)
@@ -172,7 +178,7 @@ def render_result(mode, run, *, custom=False, ended=False):
     elif ended:
         st.info("Ended after specialist review.")
 
-    with st.expander("Audit events", expanded=not custom):
+    with st.expander("Audit events"):
         if mode == "Local rehearsal":
             st.caption("The rehearsal displays ephemeral audit events.")
         for hop in hops:
@@ -354,6 +360,7 @@ def render_workflow():
 
 
 def render_design():
+    st.caption("REFERRAL_REPORT.md contains the labeled architecture, module algorithms, and exam walkthrough.")
     st.subheader("Authorization")
     st.write(
         "The gateway verifies both agents' Ed25519 signatures against their registered public keys. "
@@ -378,11 +385,13 @@ def render_design():
     st.subheader("Policy modes")
     for mode, description in POLICY_SOURCES.items():
         st.markdown(f"**{mode}**. {description}")
-    st.caption("REFERRAL_REPORT.md contains the labeled architecture, module algorithms, and exam walkthrough.")
 
 
 def render_referral():
-    st.caption("Synthetic exam cases. Triage, Specialist, and Scheduling each have a registered identity.")
+    st.caption(
+        "Follow a synthetic referral from Triage through Specialist to Scheduling. The gateway checks agent "
+        "identities and permissions, limits Scheduling to booking details, and records each handoff decision."
+    )
     workflow, design = st.tabs(("Run referral", "Design & governance"))
     with workflow:
         render_workflow()

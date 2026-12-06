@@ -47,7 +47,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
 ```
 
-Open [the local app](http://127.0.0.1:8501) and select **Collaborative referral**, then **Run referral**. **Local rehearsal** is available from that tab. **Design & governance** summarizes the access checks and both policy modes.
+Open [Blockchain Final Practical](http://127.0.0.1:8501). Before a live run, open **Demo readiness** and click **Check readiness** to see whether the referral node is ready and which policy version is active. Select **Collaborative referral**, then **Run referral**. **Local rehearsal** is available from that tab. **Design & governance** lists this report at the top and summarizes the access checks and both policy modes.
 
 ### Enable live referral auditing
 
@@ -76,8 +76,10 @@ python -m clinical_lab.referral_chain setup
 
 Choose **Scenarios** to see the two assigned exam requests and the revoked-identity check. Each option describes what to look for.
 
+The banner above the payloads shows the decision and counts for delivered, removed, and retained fields or messages. **ALLOW** uses green, **REDACTED** uses amber, and **DENY** uses red. Expand **Audit events** to see the raw JSON.
+
 1. Select **Booking fields only** and click **Run scenario**. The Specialist-to-Scheduling hop is **ALLOW**. Scheduling receives the referral ID, specialty, and availability. The audit event records three forwarded fields and zero removed fields.
-2. Select **Mixed assessment and booking fields** and click **Run scenario**. The Specialist proposal displays the two synthetic restricted fields. The gateway returns **REDACTED** and removes both before delivery. Scheduling receives the same three kinds of booking data, and its history contains one encrypted entry. The audit shows three forwarded fields and two removed fields. The patient still receives an ordinary appointment confirmation.
+2. Select **Mixed assessment and booking fields** and click **Run scenario**. The Specialist proposal displays the two synthetic restricted fields. The gateway returns **REDACTED** and removes both before delivery. Scheduling receives the same three kinds of booking data, and its history contains one encrypted entry. The banner shows **REDACTED · 3 delivered · 2 removed · 1 retained**. The patient still receives an ordinary appointment confirmation.
 3. Select **Revoked scheduling agent** and click **Run scenario**. The registered revoked identity can prove possession of its key. The confirmed policy still yields **DENY / AGENT_REVOKED**, with zero fields forwarded, zero scheduling history entries, and no booking.
 4. Expand **Audit events** to show the policy and audit transaction IDs. In **Read the latest referral audit records**, compare the decisions and confirmation counts on the chain.
 

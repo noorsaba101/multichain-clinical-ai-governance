@@ -1,4 +1,7 @@
 # multichain-clinical-ai-governance
+
+> This document records the earlier clinical demo. See the [main README](README.md#run-both-exam-demos) for the current app and setup instructions.
+
 An educational project using up to 517 normalized symptom features from MIMIC-IV demo data, three classifiers (Random Forest, SVM, and Gradient Boosting), and MultiChain rules for regional medicine lookup and governance auditing.
 
 [CLINICAL_GOVERNANCE_REPORT.md](CLINICAL_GOVERNANCE_REPORT.md) has the exam walkthrough, full ED training results, and verification of the live MultiChain filter. Launch the local app with:

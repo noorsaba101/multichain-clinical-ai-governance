@@ -1,9 +1,11 @@
 """Local browser entry point for the exam demonstration."""
 
+from hashlib import sha256
 from html import escape
+from inspect import signature
 import json
+from random import choice
 import re
-from pathlib import Path
 
 import streamlit as st
 
@@ -13,13 +15,36 @@ from clinical_lab.policy_editor import (
     CLEAR_EXCLUSIONS, DEFAULT_OLLAMA_MODEL, EXCLUSION_EXAMPLES, MAX_RULE_JSON, MAX_RULE_TEXT,
     RESTRICT_EXAMPLE, draft_policy_rule,
 )
+from clinical_lab.readiness import inspect_demo
 from clinical_lab.symptoms import ROOT
 from clinical_lab.train import MODEL_DIR
 
 
-FLU_EXAMPLE = Path(__file__).with_name("samples") / "symptom_flu_winter_bus_commute.txt"
+CASES_DIR = ROOT / "samples/cases"
+FLU_SAMPLE_TITLES = {
+    "symptom_influenza": "Influenza-like symptoms",
+    "symptom_flu_bakery_night_shift": "Bakery night shift",
+    "symptom_flu_hostel_roommates": "Hostel roommates",
+    "symptom_flu_rainy_match_weekend": "Rainy match weekend",
+    "symptom_flu_winter_bus_commute": "Winter bus commute",
+}
 MASTER_POLICY = ROOT / "samples/policies/master_v3.json"
 MODEL_NAMES = {"random_forest": "Random Forest", "svm": "SVM", "gradient_boosting": "Gradient Boosting"}
+COUNTRY_LABELS = {"PK": "Pakistan", "US": "United States", "XX": "Other country"}
+CATALOG_VIEWS = {
+    "both": (
+        "Both catalogs",
+        "Shows the policy-filtered country catalog alongside the international references for the same prediction.",
+    ),
+    "governed": (
+        "Country catalog",
+        "Uses the selected country's catalog under the active policy. Pakistan uses DRAP and the United States uses FDA references.",
+    ),
+    "comparison": (
+        "International reference",
+        "Shows the same international reference list for any selected country.",
+    ),
+}
 
 
 @st.cache_resource
@@ -29,50 +54,117 @@ def case_coordinator(show_raw_spans):
 
 def render_model_outputs(prediction):
     class_scores = prediction.get("class_scores", {})
-    rows = []
-    for model, output in prediction["model_outputs"].items():
-        model_name = escape(MODEL_NAMES.get(model, model))
-        output_title = escape(DIAGNOSIS_GROUP_TITLES.get(output, output))
-        scores = class_scores.get(model)
-        score_cell = "Rerun the case to view scores."
-        if scores:
-            payload = escape(json.dumps(scores, indent=2), quote=False)
-            score_cell = (f'<details><summary aria-label="View scores for {model_name}">'
-                          f'View scores</summary><pre>{payload}</pre></details>')
-        rows.append(f"<tr><th scope='row'>{model_name}</th><td>{output_title}</td><td>{score_cell}</td></tr>")
+    headers = ["<th scope='col'>Diagnosis group</th>"]
+    votes = ["<th scope='row'>Model vote</th>"]
+    score_columns = []
+    for model, vote in prediction["model_outputs"].items():
+        name = escape(MODEL_NAMES.get(model, model))
+        title = escape(DIAGNOSIS_GROUP_TITLES.get(vote, vote))
+        scores = class_scores.get(model, {})
+        if "probabilities" in scores:
+            score_type, values, value_format = "Probability estimate", scores["probabilities"], ".1%"
+        else:
+            score_type, values, value_format = "Decision score", scores.get("decision_scores", {}), "+.3f"
+        subtitle = f"<span>{score_type}</span>" if values else ""
+        headers.append(f"<th scope='col'>{name}{subtitle}</th>")
+        votes.append(f"<td>{title}</td>")
+        score_columns.append((vote, values, value_format))
+
+    rows = ["<tr class='model-vote'>" + "".join(votes) + "</tr>"]
+    if class_scores:
+        for group, title in DIAGNOSIS_GROUP_TITLES.items():
+            cells = [f"<th scope='row'>{escape(title)}</th>"]
+            for vote, values, value_format in score_columns:
+                value = values.get(group)
+                if value is None:
+                    cells.append("<td class='model-score' aria-label='Score unavailable'>&mdash;</td>")
+                elif vote == group:
+                    cells.append(f"<td class='model-score model-vote-score'><strong>{value:{value_format}}</strong></td>")
+                else:
+                    cells.append(f"<td class='model-score'>{value:{value_format}}</td>")
+            rows.append("<tr>" + "".join(cells) + "</tr>")
 
     st.html("""
         <style>
-        .clinical-model-outputs { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .875rem; }
+        .clinical-model-outputs { width: 100%; table-layout: fixed; border-collapse: separate;
+            border-spacing: 0; font-size: .875rem; }
         .clinical-model-outputs th, .clinical-model-outputs td {
-            text-align: left; vertical-align: top; padding: .5rem; overflow-wrap: anywhere;
-            border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+            padding: .5rem .375rem; vertical-align: middle; text-align: center; overflow-wrap: anywhere;
+            border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
         }
-        .clinical-model-outputs thead th { background: color-mix(in srgb, currentColor 6%, transparent); }
-        .clinical-model-outputs thead th:first-child { width: 25%; }
-        .clinical-model-outputs thead th:last-child { width: 27%; }
+        .clinical-model-outputs th:first-child { text-align: left; }
+        .clinical-model-outputs thead th { background: color-mix(in srgb, currentColor 7%, transparent); }
+        .clinical-model-outputs thead th:first-child { width: 34%; border-radius: .5rem 0 0 0; }
+        .clinical-model-outputs thead th:last-child { border-radius: 0 .5rem 0 0; }
+        .clinical-model-outputs thead span { display: block; font-size: .75rem; font-weight: normal; }
         .clinical-model-outputs tbody th { font-weight: normal; }
-        .clinical-model-outputs summary { cursor: pointer; }
-        .clinical-model-outputs pre { margin: .5rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .clinical-model-outputs .model-vote { background: color-mix(in srgb, currentColor 4%, transparent); }
+        .clinical-model-outputs .model-vote th, .clinical-model-outputs .model-vote td { font-weight: 600; }
+        .clinical-model-outputs .model-score { font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .clinical-model-outputs .model-vote-score { background: color-mix(in srgb, #176B73 16%, transparent); }
         </style>
-        <table class="clinical-model-outputs" aria-label="Model outputs and class scores">
-          <thead><tr>
-            <th scope="col">Model</th><th scope="col">Output</th><th scope="col">Class scores (JSON)</th>
-          </tr></thead>
-          <tbody>""" + "".join(rows) + "</tbody></table>")
+        <table class="clinical-model-outputs" aria-label="Model votes and class scores">
+          <thead><tr>""" + "".join(headers) + "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>")
     if class_scores:
-        st.caption("Random Forest and Gradient Boosting show probability estimates. "
-                   "SVM shows decision scores. The ensemble uses the three models' votes.")
+        st.caption("The ensemble uses model votes. SVM decision scores rank the diagnosis groups within SVM.")
+        with st.expander("Raw model scores (JSON)"):
+            st.json(class_scores)
+    else:
+        st.caption("Rerun the case to view class scores.")
 
 
-def populate_case_description():
+def case_sample_files(directory):
+    files = {}
+    ordered = sorted(directory.glob("*"), key=lambda path: (path.stem.casefold(), path.suffix.casefold() != ".txt"))
+    for path in ordered:
+        if path.suffix.casefold() in {".txt", ".pdf"} and path.is_file():
+            files.setdefault(path.stem.casefold(), path)
+    return files
+
+
+def load_case_sample(path):
+    state = st.session_state
+    state.pop("case_sample_error", None)
+    try:
+        if path.suffix.casefold() == ".pdf":
+            text = pdf_text(path.read_bytes())
+        else:
+            text = path.read_text(encoding="utf-8-sig")
+        if not text.strip():
+            raise ValueError("The case description is empty.")
+    except (OSError, ValueError, RuntimeError) as exc:
+        state["case_sample_error"] = f"Could not load {path.name}. {exc}"
+        return False
+    state["case_description"] = text
+    state.pop("case_pdf_error", None)
+    state["case_pdf_revision"] = state.get("case_pdf_revision", 0) + 1
+    return True
+
+
+def prepare_flu_example(samples, flu_examples):
+    selected = choice(flu_examples)
+    st.session_state["case_sample"] = selected
+    if load_case_sample(samples[selected]):
+        st.session_state["case_catalog_mode"] = "both"
+
+
+def populate_sample_description(samples):
+    selection = st.session_state.get("case_sample")
+    if selection is None:
+        st.session_state.pop("case_sample_error", None)
+    else:
+        load_case_sample(samples[selection])
+
+
+def populate_case_description(upload_key):
     state = st.session_state
     state.pop("case_pdf_error", None)
-    upload = state.get("case_pdf")
+    upload = state.get(upload_key)
     if upload is None:
         return
 
-    state.pop("result", None)
+    state["case_sample"] = None
+    state.pop("case_sample_error", None)
     try:
         state["case_description"] = pdf_text(upload.getvalue())
     except (OSError, ValueError, RuntimeError) as exc:
@@ -105,38 +197,149 @@ def render_drap_lookup(result):
         st.write("The active policy excluded all influenza matches.")
 
 
+def render_case_change_notice(notice, settings, last_settings):
+    message = "Run again to apply changes."
+    same_options = last_settings and all(
+        settings[key] == last_settings[key] for key in ("country", "catalog_mode", "show_raw_spans")
+    )
+    if not same_options or "unsafe_allow_javascript" not in signature(st.html).parameters:
+        if settings != last_settings:
+            notice.warning(message)
+        return
+
+    digest = last_settings["text_digest"].hex()
+    edited = str(settings["text_digest"] != last_settings["text_digest"]).lower()
+    # Streamlit sends textarea changes on blur. Check focused edits locally against the last run's digest.
+    with notice.container():
+        with st.container(key="case_text_edit_notice"):
+            st.html(f"""
+                <style>
+                .st-key-case_text_edit_notice:has(#case-text-status[data-edited="false"]) {{
+                    display: none;
+                }}
+                </style>
+                <span id="case-text-status" data-digest="{digest}" data-edited="{edited}" hidden></span>
+                """ + """
+                <script>
+                (() => {
+                    if (!window.crypto?.subtle) return;
+                    const fieldSelector = ".st-key-case_description textarea";
+                    const refresh = async (field) => {
+                        const status = document.getElementById("case-text-status");
+                        if (!field || !status) return;
+                        const text = field.value;
+                        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+                        if (!status.isConnected || field.value !== text) return;
+                        const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+                        status.dataset.edited = String(hex !== status.dataset.digest);
+                    };
+                    refresh(document.querySelector(fieldSelector));
+                    const root = document.documentElement;
+                    if (root.hasAttribute("data-case-edit-listener")) return;
+                    root.setAttribute("data-case-edit-listener", "");
+                    document.addEventListener("input", ({ target }) => {
+                        if (target.matches(fieldSelector)) refresh(target);
+                    });
+                })();
+                </script>
+                """, unsafe_allow_javascript=True)
+            st.warning(message)
+
+
 def render_case():
-    st.caption("Use synthetic cases. Outputs are classroom predictions and reference entries for clinician review.")
+    st.caption("Outputs are classroom predictions and reference entries for clinician review.")
+    samples = case_sample_files(CASES_DIR)
+    flu_examples = tuple(stem for stem in FLU_SAMPLE_TITLES if stem in samples)
+    upload_key = f"case_pdf_{st.session_state.get('case_pdf_revision', 0)}"
+
     with st.container(border=True):
         text = st.text_area("Case or symptom description", placeholder="I have a cough, fever and body aches.",
                             key="case_description")
-        st.file_uploader("Or upload a text PDF", type="pdf", key="case_pdf", on_change=populate_case_description,
-                         help="Uploading a PDF replaces the description. You can edit its text before running.")
+        upload_column, sample_column = st.columns(2)
+        with upload_column:
+            st.file_uploader("Upload a text PDF", type="pdf", key=upload_key, on_change=populate_case_description,
+                             args=(upload_key,),
+                             help="Uploading a PDF replaces the description. You can edit its text before running.")
+        with sample_column:
+            selected_sample = st.selectbox(
+                "Sample case", tuple(samples), index=None, key="case_sample",
+                format_func=lambda stem: samples[stem].name,
+                placeholder="Choose a sample case" if samples else "No sample cases found",
+                disabled=not samples, on_change=populate_sample_description, args=(samples,),
+                help="Select a TXT or PDF from samples/cases to fill the description.",
+            )
+            st.button("Refresh samples", help="Refresh the list after adding files to samples/cases.")
         pdf_error = st.session_state.get("case_pdf_error")
+        sample_error = st.session_state.get("case_sample_error")
+        if selected_sample is None:
+            st.session_state.pop("case_sample_error", None)
         if pdf_error:
             st.error(f"{pdf_error} Remove or replace the file to run a case.")
-        country = st.selectbox("Country", ["PK", "US", "Other"])
-        mode = st.selectbox("Catalog mode", ["both", "governed", "comparison"])
+        if sample_error:
+            st.error(f"{sample_error} Clear the selection or choose another sample.")
+        country_column, mode_column = st.columns(2)
+        with country_column:
+            country = st.selectbox(
+                "Country", tuple(COUNTRY_LABELS), format_func=COUNTRY_LABELS.__getitem__,
+                help="Country catalogs are available for Pakistan and the United States.",
+            )
+        with mode_column:
+            mode = st.selectbox(
+                "Catalogs to show", tuple(CATALOG_VIEWS), format_func=lambda choice: CATALOG_VIEWS[choice][0],
+                key="case_catalog_mode",
+            )
+            st.caption(CATALOG_VIEWS[mode][1])
         neural = st.checkbox("Show raw BioBERT spans", value=True)
-        submitted = st.button("Run case", type="primary", disabled=bool(pdf_error))
-        run_example = st.button(
-            "Run seasonal flu example", help="Runs a fictional case using the selected country and catalog mode."
-        )
+        if "horizontal" in signature(st.container).parameters:
+            run_action = example_action = st.container(horizontal=True, gap="small")
+        else:
+            run_action, example_action = st.columns((1, 5))
+        with run_action:
+            submitted = st.button("Run case", type="primary", disabled=bool(pdf_error or sample_error))
+        with example_action:
+            run_example = st.button(
+                "Run seasonal flu example", disabled=not flu_examples,
+                help="Runs a random seasonal flu sample with Both catalogs for the selected country.",
+                on_click=prepare_flu_example, args=(samples, flu_examples),
+            )
 
-    if submitted or run_example:
+    # Replace the previous warning before starting a potentially slow run.
+    change_notice = st.empty()
+    settings = {
+        "text_digest": sha256(text.encode("utf-8")).digest(),
+        "country": country,
+        "catalog_mode": mode,
+        "show_raw_spans": neural,
+    }
+    if submitted or (run_example and not sample_error):
         try:
-            case = FLU_EXAMPLE.read_text(encoding="utf-8") if run_example else text
             with st.spinner("Fetching governance and processing the case locally…"):
-                st.session_state["result"] = case_coordinator(neural).run(case, "XX" if country == "Other" else country, mode)
-            st.session_state["ran_flu_example"] = run_example
+                result = case_coordinator(neural).run(text, country, mode)
+            st.session_state["result"] = {
+                **result,
+                "run_settings": settings,
+                "flu_example_title": FLU_SAMPLE_TITLES.get(selected_sample) if run_example else None,
+            }
         except (OSError, ValueError, RuntimeError) as exc:
-            st.session_state.pop("result", None)
             st.error(str(exc))
 
     result = st.session_state.get("result")
     if result:
-        if st.session_state.get("ran_flu_example"):
-            st.caption("Case run: Winter bus commute (fictional seasonal flu example).")
+        last_settings = result.get("run_settings")
+        summary = ["Last run"]
+        if last_settings:
+            summary.extend((
+                COUNTRY_LABELS[last_settings["country"]],
+                CATALOG_VIEWS[last_settings["catalog_mode"]][0],
+            ))
+        summary.append(f"Policy v{result['policy_version']}")
+        render_case_change_notice(change_notice, settings, last_settings)
+        st.markdown(f"**{' · '.join(summary)}**")
+        flu_title = result.get("flu_example_title")
+        if "flu_example_title" not in result and result.get("ran_flu_example", st.session_state.get("ran_flu_example", False)):
+            flu_title = "Winter bus commute"
+        if flu_title:
+            st.caption(f"Case run: {flu_title} (fictional seasonal flu example).")
         left, right = st.columns(2)
         with left:
             st.subheader("Symptoms")
@@ -152,10 +355,10 @@ def render_case():
         with right:
             st.subheader("Model outputs")
             pred = result["predictions"]
+            guidance = case_guidance(pred)
+            st.markdown(f"**Ensemble** · {guidance['title']}")
             if pred["model_outputs"]:
                 render_model_outputs(pred)
-            guidance = case_guidance(pred)
-            st.write("Ensemble", guidance["title"])
             st.write(guidance["explanation"])
             st.info(guidance["next_step"])
         st.subheader("Regional and comparison results")
@@ -178,12 +381,19 @@ def render_case():
                 elif pred["ensemble"] == "influenza":
                     st.write("No entries in this catalog match the active rules.")
                 st.caption(f"Decision: {item['decision']}")
+                st.caption("MultiChain decision transaction ID")
                 st.code(item["result_txid"], language=None)
+        st.caption(
+            f"To verify a recent decision, match its transaction ID to the **txid** in "
+            f"**MultiChain streams → Read latest stream items → {grc.EVENTS_STREAM}**."
+        )
         with st.expander("Governance policy and agent messages"):
             st.write(f"Policy version {result['policy_version']}")
+            st.caption(f"MultiChain policy transaction ID in `{grc.RULES_STREAM}`")
             st.code(result["policy_txid"], language=None)
             for message in result["trace"]:
                 st.write(message)
+            st.caption(f"MultiChain request and decision transaction IDs in `{grc.EVENTS_STREAM}`")
             st.json([{"mode": row["mode"], "request_txid": row["request_txid"], "result_txid": row["result_txid"]}
                      for row in result["catalog_results"]])
 
@@ -437,9 +647,12 @@ def render_archive_governance():
         "A future optional LLM could explain entries that passed those checks."
     )
     st.dataframe([
-        {"Catalog mode": "governed", "Lookup": "PK uses DRAP_PK. US uses FDA_US. Other has no regional route."},
-        {"Catalog mode": "comparison", "Lookup": "Uses GLOBAL_REFERENCE and records a comparison audit event."},
-        {"Catalog mode": "both", "Lookup": "Runs both lookups for the same model prediction and logs each separately."},
+        {"Catalogs to show": CATALOG_VIEWS["governed"][0],
+         "Lookup": "Pakistan uses DRAP_PK. The United States uses FDA_US. For another country, use International reference."},
+        {"Catalogs to show": CATALOG_VIEWS["comparison"][0],
+         "Lookup": "Uses GLOBAL_REFERENCE and records a comparison audit event."},
+        {"Catalogs to show": CATALOG_VIEWS["both"][0],
+         "Lookup": "Runs both lookups for the same model prediction and logs each separately."},
     ], hide_index=True)
     st.caption("ALLOW means the policy permits the lookup. The product list depends on the predicted group and the catalog rules.")
     st.markdown(
@@ -460,12 +673,12 @@ def render_archive_governance():
 def render_exam_walkthrough():
     st.subheader("Show the effect of the Pakistan manufacturer rule")
     st.markdown("""
-1. In **Run case**, choose **PK** and **both**, then click **Run seasonal flu example**. The Pakistan panel shows the stored-product count, the influenza matches, and the products after policy. The international panel shows four active ingredients.
-2. Under **Model outputs**, expand **View scores** for any classifier. Show the prediction and the three class values.
+1. In **Run case**, choose **Pakistan**, then click **Run seasonal flu example** beside **Run case**. It picks a seasonal flu sample at random and selects **Both catalogs**. The Pakistan panel shows the stored-product count, the influenza matches, and the products after policy. The international panel shows four active ingredients.
+2. Under **Model outputs**, show the ensemble result, each model vote, and the scores for the three diagnosis groups. Expand **Raw model scores (JSON)** for the unrounded values.
 3. In **Smart contract policy → Rule text**, enter `For Pakistan, only show products from Arsons.` Click **Preview text rule**. Show the proposed `PK-MANUFACTURER` check and version, tick **I approve this policy update**, then click **Approve and publish**. Use **Check confirmation** to see when it is active.
-4. Run the same seasonal flu example again. The Pakistan panel shows Arsomivir. Point out that only the **After policy** count changed. The ensemble vote and the four international references stay the same.
+4. Click **Run case** to rerun the same description and catalog settings. The Pakistan panel shows Arsomivir. Point out that only the **After policy** count changed. The ensemble vote and the four international references stay the same.
 5. In **MultiChain streams**, click **Read latest stream items**. In `governance_rules`, expand `data → json → rules` to show the new check. Match its outer `txid` to `data.json.policy_txid` in a new `governance_events` entry.
-6. To restore the unrestricted baseline, use **Smart contract policy → Rule JSON → Apply master → Preview JSON rule**. Review and publish the proposed new version, check confirmation, then rerun the same case.
+6. To restore the unrestricted baseline, use **Smart contract policy → Rule JSON → Apply master → Preview JSON rule**. Review and publish the proposed new version, check confirmation, then click **Run case** again with the same inputs.
 """)
     st.caption("If the starting policy has an allow-only rule or any exclusions, restore the master before step 1.")
     st.markdown(
@@ -504,6 +717,10 @@ def render_archive_commands():
 
 
 def render_clinical():
+    st.caption(
+        "Use a synthetic case to see which symptoms the app extracts, how three classifiers vote on a diagnosis group, "
+        "and how MultiChain policy filters the influenza catalog references."
+    )
     cases, editor, streams, reference = st.tabs((
         "Run case", "Smart contract policy", "MultiChain streams", "Design & reference",
     ))
@@ -514,8 +731,12 @@ def render_clinical():
     with streams:
         render_streams()
     with reference:
+        st.caption(
+            "CLINICAL_GOVERNANCE_REPORT.md covers model evaluation, the DRAP catalog, "
+            "MultiChain policy, and the exam walkthrough."
+        )
         performance, training, symptoms, governance, walkthrough, commands = st.tabs((
-            "Model performance", "Data & training", "Symptoms & diagnosis codes",
+            "Model performance", "Data & training", "Symptom extraction & diagnosis labels",
             "Governance", "Exam walkthrough", "Commands",
         ))
         evaluation = None
@@ -533,6 +754,15 @@ def render_clinical():
         with training:
             render_data_and_training(evaluation)
         with symptoms:
+            st.subheader("How symptoms are found")
+            st.markdown(
+                "In the Symptoms table, **Source** tells you how the app found each mention in the case text. "
+                "The fictional family-story sample shows both sources.\n\n"
+                '- **BioBERT** identifies a symptom phrase. The app then maps it to a standard symptom. '
+                'For example, BioBERT found "body aches," which the app displays as "muscle pain."\n'
+                '- **Vocabulary** matches a phrase directly against the built-in list of symptom names and aliases. '
+                'The "chills" row in this sample comes from a vocabulary match.'
+            )
             st.subheader("Symptom statuses")
             st.dataframe([
                 {"Status": "present", "Meaning": "Reported for the person being assessed.",
@@ -547,9 +777,8 @@ def render_clinical():
             st.caption("Prediction requires at least two distinct symptoms marked present that the fitted models can use. "
                        "Random Forest, SVM, and Gradient Boosting then vote on the diagnosis label.")
             st.markdown(
-                "BioBERT tags spans. The app normalizes them to vocabulary features and assigns their status. "
-                "In the fictional family-story PDF, the sister's symptoms are marked as other_person. "
-                "The speaker's denied cough and possible chills leave too few confirmed features for a vote."
+                "In the same sample, the sister's symptoms are marked **other_person**. "
+                "The speaker's denied cough and possible chills leave too few confirmed symptoms for a vote."
             )
 
             st.subheader("Diagnosis codes used to assign labels")
@@ -578,9 +807,28 @@ def render_clinical():
             render_archive_commands()
 
 
+def render_demo_readiness():
+    with st.expander("Demo readiness"):
+        if st.button("Check readiness"):
+            with st.spinner("Checking the nodes, models, and catalog..."):
+                st.session_state["demo_readiness"] = inspect_demo(MASTER_POLICY)
+
+        results = st.session_state.get("demo_readiness")
+        if results:
+            st.markdown("**MultiChain nodes**")
+            st.dataframe(results["nodes"], hide_index=True)
+            st.markdown("**Clinical models**")
+            st.dataframe(results["models"], hide_index=True)
+            st.markdown("**DRAP influenza catalog**")
+            st.dataframe(results["catalog"], hide_index=True)
+            st.caption("The master baseline uses the saved master policy. The live row uses the active clinical policy.")
+
+
 def main():
-    st.set_page_config(page_title="Clinical AI Governance Lab", layout="wide")
-    st.title("Clinical AI Governance Lab")
+    st.set_page_config(page_title="Blockchain Final Practical", layout="wide")
+    st.title("Blockchain Final Practical")
+    st.caption("Clinical governance and collaborative referral")
+    render_demo_readiness()
     clinical, referral = st.tabs(("Clinical governance", "Collaborative referral"))
     with clinical:
         render_clinical()

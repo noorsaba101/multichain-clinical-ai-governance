@@ -9,22 +9,34 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
 ```
 
-Open [the local demo](http://127.0.0.1:8501). Switch between **Clinical governance** and **Collaborative referral** in the same browser page. For this walkthrough, select **Clinical governance**. Use the [sample symptom PDF](output/pdf/synthetic-symptom-case.pdf) or enter the same prompt:
+Open [Blockchain Final Practical](http://127.0.0.1:8501). Above the task tabs, open **Demo readiness** and click **Check readiness** to see the current MultiChain policies, local model checks, and the DRAP master and active-policy counts. Then select **Clinical governance**. Use the [sample symptom PDF](output/pdf/synthetic-symptom-case.pdf) or enter the same prompt:
 
 > I have fever, cough and body aches.
 
-Open **Design & reference** for the saved model results, cohort and training details, symptom status examples, governance history, and a short exam walkthrough. **Design & reference → Commands** shows the Streamlit and MultiChain instructions from this report with a copy button for each command.
+Open **Design & reference** for the saved model results, cohort and training details, symptom sources and statuses, diagnosis labels, governance history, and a short exam walkthrough. **Design & reference → Commands** shows the Streamlit and MultiChain instructions from this report with a copy button for each command.
+
+### Choose which catalogs to show
+
+The **Country** dropdown lists **Pakistan**, **United States**, and **Other country**. **Catalogs to show** controls the lookup for the model's prediction.
+
+| Option | Lookup |
+|---|---|
+| **Both catalogs** | Shows the policy-filtered country catalog alongside the international reference list. Both lookups use the same prediction and produce separate audit records. |
+| **Country catalog** | Uses the selected country's catalog under the active policy. Pakistan uses DRAP and the United States uses FDA references. |
+| **International reference** | Shows the shared international reference list for any selected country. Use this option for **Other country**. |
+
+**Last run** above the results shows the country, catalog choice, and confirmed policy version used for that run. **Run again to apply changes** appears as you edit the case text or change the country, catalog choice, or raw BioBERT spans setting. The notice clears when you start a new run and returns if the run fails and the inputs still differ from the last successful run. The last-run label updates when the next run succeeds.
 
 ### Show the Pakistan rule and compare catalogs
 
 1. Start Streamlit and the existing MultiChain node using [Restart and reproduce](#restart-and-reproduce). From the repository root, run `python -m clinical_lab.governance status` in a second terminal. Check that the confirmed policy has neither a `PK-MANUFACTURER` rule nor any `PK-EXCLUDE-*` rules. To restore the unrestricted baseline, open **Rule JSON → Apply master → Preview JSON rule**, tick **I approve this policy update**, click **Approve and publish**, then use **Check confirmation**. If the policy already matches the master, continue with the current version.
-2. In **Run case**, choose **Country → PK** and **Catalog mode → both**. Click **Run seasonal flu example**. Under **Model outputs**, confirm **Ensemble Influenza**. Expand **View scores** on a model row to show its scores for the three labels.
+2. In **Run case**, choose **Country → Pakistan**. Click **Run seasonal flu example** beside **Run case** to pick a seasonal flu sample at random, fill the description, select **Both catalogs**, and run the case. The sample name appears above the results. Under **Model outputs**, confirm **Ensemble · Influenza**. Compare the model votes and class scores across the table. Random Forest and Gradient Boosting show probability estimates as percentages. SVM shows signed decision scores. Expand **Raw model scores (JSON)** for the unrounded values.
 3. Under **Regional and comparison results**, read the counters in the **Pakistan DRAP product references** panel. The unrestricted baseline is **581 Products stored → 15 Influenza matches → 15 After policy**. Pick any matched row and show its registration number, **DRAP listing**, and **View evidence** links. The international panel shows four active ingredients.
 4. In **Smart contract policy → Rule text**, leave **Draft with local Ollama** unchecked. Enter `For Pakistan, only show products from Arsons.` and click **Preview text rule**. Show the preview changing the Pakistan influenza catalog from **15 → 1**, and expand the policy JSON to show `PK-MANUFACTURER` with `check.equals = ARSONS`.
-5. Tick **I approve this policy update** and click **Approve and publish**. Use **Check confirmation** until the app reports that it is confirmed. In **Run case**, keep **PK** and **both** and click **Run seasonal flu example** again.
+5. Tick **I approve this policy update** and click **Approve and publish**. Use **Check confirmation** until the app reports that it is confirmed. In **Run case**, keep the same description, **Pakistan**, and **Both catalogs**, then click **Run case**.
 6. Show **581 Products stored → 15 Influenza matches → 1 After policy**. The surviving row is **Arsomivir**, registration **106262**. The ensemble still selects influenza and the international comparison still shows four ingredients. This shows that the policy filters the catalog after the condition match.
 7. In **MultiChain streams**, click **Read latest stream items**. Open the new version in `governance_rules`. Match its outer `txid` to `data.json.policy_txid` in the new `governance_events` records.
-8. Restore the unrestricted baseline with **Smart contract policy → Rule JSON → Apply master → Preview JSON rule**. Approve, publish, and check confirmation. Rerun the same flu example to show **581 → 15 → 15** again.
+8. Restore the unrestricted baseline with **Smart contract policy → Rule JSON → Apply master → Preview JSON rule**. Approve, publish, and check confirmation. Click **Run case** with the same inputs to show **581 → 15 → 15** again.
 
 If Sir asks for a Stream Filter rejection test, run `python -m clinical_lab.governance test-filter` and point to `CATALOG_NOT_ALLOWED` for the attempted Pakistan lookup using the global catalog.
 
@@ -58,7 +70,7 @@ Additional medicine lookups would need a reliably distinguishable target diagnos
 
 The training script joins `edstays`, `triage`, and `diagnosis` on both patient and visit. It selects the first-listed code (`seq_num = 1`). Influenza uses ICD-9-CM 487–488 and ICD-10-CM J09–J11. Other acute respiratory infection uses ICD-9-CM 460–466 or 480–486 and ICD-10-CM J00–J06, J12–J18, or J20–J22. All other first-listed codes form the third label. Codes and patient IDs are used for labels and grouping only. [CDC influenza group](https://stacks.cdc.gov/view/cdc/123858/cdc_123858_DS1.pdf#page=4), [CMS ICD-10-CM respiratory chapter](https://www.cms.gov/files/document/icd2019-cm-tabular-list-disease-and-injuries-pdf.pdf#page=570)
 
-**Pneumonia within the respiratory group.** An aggregate check of the full MIMIC-IV-ED 2.2 analysis cohort found that **7,486 of 12,582** visits in Other acute respiratory infection had a first-listed pneumonia code (ICD-9-CM 480–486 or ICD-10-CM J12–J18). The count covers pneumonia broadly. Community-acquired status requires separate clinical documentation. The current models predict the broader group, so a pneumonia medicine lookup would need a separately confirmed condition. See **Design & reference → Data & training** for the cohort finding and **Design & reference → Symptoms & diagnosis codes** for the ICD code ranges and symptom status examples.
+**Pneumonia within the respiratory group.** An aggregate check of the full MIMIC-IV-ED 2.2 analysis cohort found that **7,486 of 12,582** visits in Other acute respiratory infection had a first-listed pneumonia code (ICD-9-CM 480–486 or ICD-10-CM J12–J18). The count covers pneumonia broadly. Community-acquired status requires separate clinical documentation. The current models predict the broader group, so a pneumonia medicine lookup would need a separately confirmed condition. See **Design & reference → Data & training** for the cohort finding and **Design & reference → Symptom extraction & diagnosis labels** for the ICD code ranges and symptom status examples.
 
 ## Models and measured results
 
@@ -115,7 +127,9 @@ The PDF upload is designed for fictional symptom reports with selectable text. U
 
 ### Symptom statuses
 
-The symptom matcher uses a vocabulary and nearby wording to label each mention. The status describes what the text says about the symptom. The same reference table is available in **Design & reference → Symptoms & diagnosis codes**.
+In the Symptoms table, **Source** shows how each mention was found. **BioBERT** identifies a phrase and the app maps it to a standard symptom, such as "body aches" to "muscle pain." **Vocabulary** matches the phrase directly against the built-in symptom names and aliases, as with "chills" in the family-story sample.
+
+**Status** describes what the surrounding text says about the symptom. The reference tables are available in **Design & reference → Symptom extraction & diagnosis labels**.
 
 | Status | Meaning | Example |
 |---|---|---|
@@ -124,13 +138,15 @@ The symptom matcher uses a vocabulary and nearby wording to label each mention. 
 | `uncertain` | The text reports the symptom as a possibility. | “I might have chills.” |
 | `other_person` | The symptom belongs to someone else mentioned in the case. | “My sister has fever, cough, and body aches.” |
 
-Only `present` mentions that map to features supported by the fitted models count toward a prediction. Repeated mentions of the same feature count once. In the [family story sample](samples/symptom_family_story.txt), the sister's symptoms are marked `other_person`, the speaker's cough and fever are negated, and the speaker's possible chills are uncertain. Fewer than two supported symptoms remain, so the app displays **No diagnosis group selected**.
+Only `present` mentions that map to features supported by the fitted models count toward a prediction. Repeated mentions of the same feature count once. In the [family story sample](samples/cases/symptom_family_story.txt), the sister's symptoms are marked `other_person`, the speaker's cough and fever are negated, and the speaker's possible chills are uncertain. Fewer than two supported symptoms remain, so the app displays **No diagnosis group selected**.
 
 **How the prediction is made.** The symptom agent combines normalized BioBERT spans and vocabulary matches into the existing symptom features. Random Forest, SVM, and Gradient Boosting each vote for a diagnosis group, and the ensemble uses the majority vote.
 
 ## MultiChain governance
 
 The dedicated **ClinicalGovernance** chain uses localhost RPC **6488** and network port **6489**. MultiChain stores versions of the approved rules in `governance_rules` and compact decisions in `governance_events`. The app fetches the newest confirmed rule version for each case and updates the ignored `results/latest_governance.json`.
+
+**Verify a result.** Under each catalog result, **MultiChain decision transaction ID** identifies the decision record. Match it to the outer `txid` of a recent item in `governance_events`. **Governance policy and agent messages** also shows the request and decision IDs and the policy transaction ID from `governance_rules`.
 
 **View both streams.** In the browser, open the **MultiChain streams** tab, click **Read latest stream items**, and choose a stream tab. Open a JSON item to see its transaction ID and data. In `governance_events`, compare the item's `policy_txid` with the transaction ID of the corresponding policy version in `governance_rules`. The viewer reads the existing chain without publishing a transaction.
 
@@ -169,7 +185,7 @@ The rules commands show up to 10 items. The `liststreamkeyitems` command shows o
 
 ### Pakistan catalog routing
 
-The examiner selects `PK` in the Country dropdown or passes `--country PK`. The [classroom policy](policies/classroom_rules.json) contains `PK-MEDICINE-CATALOG`, a project rule that restricts a governed Pakistan lookup to `DRAP_PK`. Setup publishes this rule bundle to MultiChain. At runtime the app reads the confirmed policy, checks it against the route, and records the policy transaction ID with the decision. The Stream Filter checks that the Pakistan lookup event uses the required catalog ID. HHS, GDPR and PM&DC references inform the separate minimum-data audit rule.
+The examiner selects **Pakistan** in the Country dropdown or passes `--country PK` on the command line. The [classroom policy](policies/classroom_rules.json) contains `PK-MEDICINE-CATALOG`, a project rule that restricts a governed Pakistan lookup to `DRAP_PK`. Setup publishes this rule bundle to MultiChain. At runtime the app reads the confirmed policy, checks it against the route, and records the policy transaction ID with the decision. The Stream Filter checks that the Pakistan lookup event uses the required catalog ID. HHS, GDPR and PM&DC references inform the separate minimum-data audit rule.
 
 ### How governance rules are interpreted
 
@@ -227,7 +243,7 @@ To demonstrate an unsupported rule, enter `Require an eligibility field before l
 
 For JSON input, open **Smart contract policy → Rule JSON**. Paste one of the [sample policy files](samples/policies/README.md) or select it with **Upload policy JSON**. The upload fills the editable **Policy JSON** box. Review the contents and click **Preview JSON rule**:
 
-- [Add Arsons](samples/policies/add_arsons_manufacturer.json) adds `PK-MANUFACTURER`. Once Arsons is active, [Change to Hilton](samples/policies/change_to_hilton_manufacturer.json) replaces it with `HILTON`. To test another supported manufacturer, edit `check.equals` in the single-rule JSON. To run a US case, choose **Run case → Country → US**. The app already uses `FDA_US` for the governed US route. The `country_code` in `PK-MEDICINE-CATALOG` defines the baseline rule's scope.
+- [Add Arsons](samples/policies/add_arsons_manufacturer.json) adds `PK-MANUFACTURER`. Once Arsons is active, [Change to Hilton](samples/policies/change_to_hilton_manufacturer.json) replaces it with `HILTON`. To test another supported manufacturer, edit `check.equals` in the single-rule JSON. To run a US case, choose **Run case → Country → United States**. The app already uses `FDA_US` for the governed US route. The `country_code` in `PK-MEDICINE-CATALOG` defines the baseline rule's scope.
 - [Unsupported eligibility rule](samples/policies/unsupported_require_eligibility.json) shows a message that the rule needs a coded check and tests. **Approve and publish** stays disabled.
 - [Version 3 master bundle](samples/policies/master_v3.json) contains the JSON exported from confirmed transaction `a639cfee7ee8cb46d1f159a0cf073a27b7c96eb159efaea07fe5bb9a2065cf21`. After a manufacturer restriction has been confirmed, click **Apply master** to fill the **Policy JSON** box with version 3. You can also paste or upload the master file. Click **Preview JSON rule**, approve and publish, then check confirmation. The preview shows source v3 and the next version based on the current chain. The earlier v3 record remains part of the history. If the current policy already matches, the editor reports that no update is needed.
 
@@ -241,7 +257,7 @@ In **Smart contract policy → Rule text**, preview one of these requests:
 - `For Pakistan, exclude active ingredient oseltamivir.` The catalog still has 15 influenza matches before policy. The exclusion reduces the **After policy** count to 0.
 - `For Pakistan, exclude registration number 106262.` This removes the single product with that registration number.
 
-The preview shows the current and proposed rules, the number of Pakistan catalog products before and after, and the exact JSON to approve. Click **Approve and publish**, then **Check confirmation**. Rerun the same fictional seasonal flu case with **PK** and **both** and compare the Pakistan result with the international references. **For Pakistan, clear all exclusions.** clears the three exclusion lists. **Apply master** restores all saved catalog settings as a new version.
+The preview shows the current and proposed rules, the number of Pakistan catalog products before and after, and the exact JSON to approve. Click **Approve and publish**, then **Check confirmation**. Rerun the same fictional seasonal flu case with **Pakistan** and **Both catalogs** and compare the Pakistan result with the international references. **For Pakistan, clear all exclusions.** clears the three exclusion lists. **Apply master** restores all saved catalog settings as a new version.
 
 The built-in parser understands the examples above. **Draft with local Ollama** can translate other phrasings using the local `qwen2.5:3b` model, such as “Leave medicines made by Hilton out of the Pakistan results.” The editor validates the proposed rule type and target before presenting the draft for approval. MultiChain stores the approved JSON in `governance_rules`. Python applies the product exclusions. The MultiChain Stream Filter checks audit fields and catalog routing. [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs)
 
@@ -311,7 +327,7 @@ The shared Streamlit app serves both tabs at port `8501`. The clinical MultiChai
 
 ### Sample cases and fresh setup
 
-Leave the Streamlit window open. Open [the browser app](http://127.0.0.1:8501) to paste a prompt or upload a PDF. The [sample index](samples/README.md) links to matching PDFs and text prompts with observed model outputs. For a second Pakistan catalog demonstration, select **Country → PK** and **Catalog mode → both**, then click **Run seasonal flu example**. This runs the fictional **Winter bus commute** case. For other ensemble groups, the results panel explains why the flu catalog is empty.
+Leave the Streamlit window open. Open [the browser app](http://127.0.0.1:8501) to paste a prompt or upload a PDF. Choose **Sample case** beside the PDF upload to fill the editable description before running. The picker lists one file per case name under [samples/cases](samples/cases/) and prefers TXT when a PDF has the same name. After adding a file, click **Refresh samples**. The [sample index](samples/README.md) links to matching PDFs and text prompts with observed model outputs. For a second Pakistan catalog demonstration, select **Country → Pakistan**, then click **Run seasonal flu example**. This fills the description with a randomly selected seasonal flu sample, selects **Both catalogs**, and runs it. Use **Run case** to repeat the current sample. For other ensemble groups, the results panel explains why the flu catalog is empty.
 
 Do not create a new chain over an existing data directory. On a fresh machine only, first create the dedicated chain with `multichain-util.exe create ClinicalGovernance -default-network-port=6489 -default-rpc-port=6488`. After starting it, run `python -m clinical_lab.governance setup`. This compiles and creates the filter if needed, approves it specifically for the audit stream, and publishes the initial confirmed rules. Credentials are read from the dedicated node's local config file. To stop it, use `..\multichain-windows-2.3.3\multichain-cli.exe ClinicalGovernance stop`.
 

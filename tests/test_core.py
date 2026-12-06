@@ -58,6 +58,22 @@ class SymptomsTests(unittest.TestCase):
                     self.assertEqual(features, [agent.matcher.index[backache]] if status == "present" else [])
                     self.assertEqual(spans[0]["status"], status)
 
+    def test_live_locations_keep_original_text_and_distinct_statuses(self):
+        agent = SymptomAgent()
+        text = "Cafe\u0301. I have a FEVER and body\t aches. I have no fever. I might have chills. My sister has a cough."
+        with patch.object(type(agent.tagger), "available", new_callable=PropertyMock, return_value=False):
+            matches, features, _ = agent.extract(text, include_locations=True)
+            plain_matches, plain_features, _ = agent.extract(text)
+        self.assertEqual([(text[row["start"]:row["end"]], row["status"]) for row in matches], [
+            ("FEVER", "present"), ("body\t aches", "present"), ("fever", "negated"),
+            ("chills", "uncertain"), ("cough", "other_person"),
+        ])
+        self.assertEqual(features, plain_features)
+        self.assertEqual(
+            [{key: value for key, value in row.items() if key not in {"start", "end"}} for row in matches],
+            plain_matches,
+        )
+
     def test_general_biobert_pain_span_keeps_more_specific_known_alias(self):
         agent = SymptomAgent()
         raw = [{"phrase": "pain", "start": 13, "end": 17, "label": "SYMPTOMS"}]

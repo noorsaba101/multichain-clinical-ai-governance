@@ -82,7 +82,7 @@ class PolicyEditorTests(TestCase):
         master_text = (samples / "master_v3.json").read_text(encoding="utf-8")
         master = json.loads(master_text)
         self.records[0]["data"]["json"] = master
-        with self.assertRaisesRegex(grc.GovernanceError, "already has this manufacturer"):
+        with self.assertRaisesRegex(grc.GovernanceError, "already matches the proposed settings"):
             draft_manufacturer_rule(self.rpc, master_text, input_format="json")
 
         add = draft_manufacturer_rule(
@@ -171,6 +171,32 @@ class PolicyEditorTests(TestCase):
                             ("check", {"type": "exclude_field_values", "field": "drug", "values": ["oseltamivir"]})):
             with self.subTest(name=name), self.assertRaises(grc.GovernanceError):
                 draft_policy_rule(self.rpc, json.dumps({**document, name: value}), input_format="json")
+
+    def test_include_only_manufacturer_preserves_existing_exclusions(self):
+        exclusion = draft_policy_rule(self.rpc, "For Pakistan, exclude manufacturer Arsons.")
+        self.records.append({"txid": "c" * 64, "confirmations": 1, "data": {"json": exclusion["bundle"]}})
+        draft = draft_policy_rule(self.rpc, "For Pakistan, include only manufacturer Arsons.")
+        rules = grc.check_policy(draft["bundle"])
+        self.assertEqual(rules[grc.MANUFACTURER_RULE]["check"]["equals"], "ARSONS")
+        self.assertEqual(rules["PK-EXCLUDE-MANUFACTURER"]["check"]["values"], ["ARSONS"])
+        self.assertEqual((draft["products_before"], draft["products_after"]), (14, 0))
+        self.assertNotIn("publish", [method for method, _ in self.calls])
+
+    def test_ollama_cannot_replace_a_recognized_exclusion_with_a_clear_action(self):
+        request = "For Pakistan, exclude manufacturer Arsons."
+        with patch("clinical_lab.policy_editor._ollama_draft", return_value=("clear_exclusions", "Pakistan")):
+            draft = draft_policy_rule(self.rpc, request, ollama_model="qwen2.5:3b")
+        self.assertEqual(draft["interpretation"], "Exclude manufacturer ARSONS")
+        self.assertIn("Clear all exclusions", draft["draft_note"])
+        self.assertEqual(draft["products_after"], 14)
+        self.assertNotIn("publish", [method for method, _ in self.calls])
+
+    def test_unchanged_exclusion_names_the_interpreted_rule_and_confirmed_version(self):
+        request = "For Pakistan, exclude manufacturer Arsons."
+        initial = draft_policy_rule(self.rpc, request)
+        self.records.append({"txid": "c" * 64, "confirmations": 1, "data": {"json": initial["bundle"]}})
+        with self.assertRaisesRegex(grc.GovernanceError, "Confirmed policy v4.*Exclude manufacturer ARSONS"):
+            draft_policy_rule(self.rpc, request)
 
     def test_ollama_draft_must_resolve_to_an_existing_catalog_target(self):
         request = "Keep products from the Arsons company out of the Pakistan results."

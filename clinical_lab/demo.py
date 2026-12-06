@@ -14,7 +14,7 @@ import numpy as np
 
 from . import governance as grc
 from .ner import BioBERTSymptomTagger
-from .symptoms import ROOT, SymptomMatcher, mention_status, normalize
+from .symptoms import ROOT, SymptomMatcher, mention_status, normalize, source_character_ranges
 from .train import ABSTAIN, MODEL_DIR, vote
 
 
@@ -109,7 +109,7 @@ class SymptomAgent:
             return "BioBERT with vocabulary normalization"
         return "Vocabulary fallback. Install the BioBERT tagger to enable neural extraction."
 
-    def extract(self, text):
+    def extract(self, text, *, include_locations=False):
         normalized = normalize(text)
         candidates = [(start, end, terms, "Vocabulary")
                       for start, end, terms in self.matcher.located_matches(normalized)]
@@ -135,12 +135,22 @@ class SymptomAgent:
             if any(start < other_end and other_start < end for other_start, other_end, _, _ in selected):
                 continue
             selected.append((start, end, terms, source))
-        matches = [
-            {"feature_id": term, "symptom": self.matcher.labels[term], "matched_text": normalized[start:end],
-             "status": mention_status(normalized, start, end), "source": source}
-            for start, end, terms, source in sorted(selected)
-            for term in terms
-        ]
+        ranges = source_character_ranges(text, normalized) if include_locations and selected else []
+        matches = []
+        for start, end, terms, source in sorted(selected):
+            mention = {
+                "matched_text": normalized[start:end],
+                "status": mention_status(normalized, start, end),
+                "source": source,
+            }
+            if ranges and ranges[start] and ranges[end - 1]:
+                source_start, source_end = ranges[start][0], ranges[end - 1][1]
+                if normalize(text[source_start:source_end]) == mention["matched_text"]:
+                    mention.update(start=source_start, end=source_end)
+            matches.extend(
+                {"feature_id": term, "symptom": self.matcher.labels[term], **mention}
+                for term in terms
+            )
         features = sorted({self.matcher.index[m["feature_id"]] for m in matches if m["status"] == "present"})
         return matches, features, spans if self.neural else []
 
@@ -214,7 +224,7 @@ class Coordinator:
         self.prediction = PredictionAgent(self.symptoms.matcher, model_dir)
         self.governance = GovernanceAgent(rpc if rpc is not None else grc.RPC())
 
-    def run(self, text, country, mode):
+    def run(self, text, country, mode, *, include_locations=False):
         if not text.strip() or len(text) > MAX_TEXT:
             raise ValueError(f"Provide between 1 and {MAX_TEXT} characters.")
         if not re.fullmatch(r"[A-Z]{2}", country):
@@ -230,7 +240,7 @@ class Coordinator:
             prediction = {"model_outputs": {}, "class_scores": {}, "ensemble": ABSTAIN,
                           "reason": "no_configured_regional_catalog"}
         else:
-            matches, features, neural = self.symptoms.extract(text)
+            matches, features, neural = self.symptoms.extract(text, include_locations=include_locations)
             extractor = self.symptoms.extractor
             trace += ["governance → symptom extraction: demo route approved",
                       "symptom extraction → classifier: present normalized features"]

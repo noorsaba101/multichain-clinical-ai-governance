@@ -1,5 +1,6 @@
 """Shared symptom matching for MIMIC triage and live English prompts."""
 
+from difflib import SequenceMatcher
 import json
 from pathlib import Path
 import re
@@ -20,6 +21,52 @@ SELF = re.compile(r"\b(?:i (?:have|feel|am)|patient (?:has|reports))\b")
 def normalize(text):
     text = unicodedata.normalize("NFKC", text).replace("’", "'").casefold()
     return re.sub(r"[^\S\n]+", " ", text)
+
+
+def source_character_ranges(text, normalized):
+    """Map each normalized character to its half-open range in the source text."""
+    characters, ranges = [], []
+    for start, character in enumerate(text):
+        end = start + 1
+        for normalized_character in normalize(character):
+            if normalized_character == " " and characters and characters[-1] == " ":
+                ranges[-1] = (ranges[-1][0], end)
+            else:
+                characters.append(normalized_character)
+                ranges.append((start, end))
+
+    approximate = "".join(characters)
+    if approximate == normalized:
+        return ranges
+
+    # Unicode normalization can compose adjacent source characters into one character.
+    # Align only the changed middle so long matching runs never reach the sequence matcher.
+    prefix = 0
+    for original, canonical in zip(approximate, normalized):
+        if original != canonical:
+            break
+        prefix += 1
+    suffix = 0
+    for original, canonical in zip(reversed(approximate[prefix:]), reversed(normalized[prefix:])):
+        if original != canonical:
+            break
+        suffix += 1
+
+    approximate_end, normalized_end = len(approximate) - suffix, len(normalized) - suffix
+    aligned = ranges[:prefix]
+    middle_ranges = ranges[prefix:approximate_end]
+    matcher = SequenceMatcher(None, approximate[prefix:approximate_end], normalized[prefix:normalized_end],
+                              autojunk=False)
+    for op, left, right, start, end in matcher.get_opcodes():
+        if op == "equal":
+            aligned.extend(middle_ranges[left:right])
+        elif left < right:
+            source_range = (middle_ranges[left][0], middle_ranges[right - 1][1])
+            aligned.extend([source_range] * (end - start))
+        else:
+            aligned.extend([None] * (end - start))
+    aligned.extend(ranges[approximate_end:])
+    return aligned
 
 
 def mention_status(text, start, end):

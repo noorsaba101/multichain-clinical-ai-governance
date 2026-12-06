@@ -6,14 +6,15 @@ from inspect import signature
 import json
 from random import choice
 import re
+from time import monotonic
 
 import streamlit as st
 
 from clinical_lab.demo import Coordinator, DIAGNOSIS_GROUP_TITLES, case_guidance, pdf_text
 from clinical_lab import governance as grc
 from clinical_lab.policy_editor import (
-    CLEAR_EXCLUSIONS, DEFAULT_OLLAMA_MODEL, EXCLUSION_EXAMPLES, MAX_RULE_JSON, MAX_RULE_TEXT,
-    RESTRICT_EXAMPLE, draft_policy_rule,
+    CLEAR_EXAMPLE, CLEAR_EXCLUSIONS, DEFAULT_OLLAMA_MODEL, EXCLUSION_EXAMPLES, MAX_RULE_JSON, MAX_RULE_TEXT,
+    RESTRICT_EXAMPLE, UnchangedPolicy, UnrecognizedRuleText, confirmed_catalog_settings, draft_policy_rule,
 )
 from clinical_lab.readiness import inspect_demo
 from clinical_lab.symptoms import ROOT
@@ -31,6 +32,12 @@ FLU_SAMPLE_TITLES = {
 MASTER_POLICY = ROOT / "samples/policies/master_v3.json"
 MODEL_NAMES = {"random_forest": "Random Forest", "svm": "SVM", "gradient_boosting": "Gradient Boosting"}
 COUNTRY_LABELS = {"PK": "Pakistan", "US": "United States", "XX": "Other country"}
+SYMPTOM_STATUS_LABELS = {
+    "present": "Present",
+    "negated": "Negated",
+    "uncertain": "Uncertain",
+    "other_person": "Other person",
+}
 CATALOG_VIEWS = {
     "both": (
         "Both catalogs",
@@ -176,9 +183,13 @@ def render_drap_lookup(result):
     counts = result["counts"]
     st.caption(f"Snapshot retrieved {snapshot['retrieved_on']} from {snapshot['pages']} public DRAP index pages. "
                f"[DRAP PharmaPrice Index]({snapshot['source']})")
+    st.caption(
+        "These counts apply only to the Pakistan DRAP snapshot. For an influenza result, "
+        "Before policy counts the matching products and After policy counts those allowed by the active rules."
+    )
     stored, matches, allowed = st.columns(3)
     stored.metric("Products stored", f"{counts['stored']:,}")
-    matches.metric("Influenza matches", f"{counts['indication_matches']:,}")
+    matches.metric("Before policy", f"{counts['indication_matches']:,}")
     allowed.metric("After policy", f"{counts['after_policy']:,}")
     if result["reference_items"]:
         st.dataframe([
@@ -195,6 +206,86 @@ def render_drap_lookup(result):
                    "Product-indication matches require documentation for that specific registration.")
     elif counts["indication_matches"]:
         st.write("The active policy excluded all influenza matches.")
+
+
+def render_case_annotations(text, mentions, extractor):
+    st.subheader("Annotated case")
+    spans = {}
+    for mention in mentions:
+        if "start" in mention and "end" in mention:
+            spans.setdefault((mention["start"], mention["end"]), []).append(mention)
+
+    narrative, details, selection_styles = [], [], []
+    cursor = 0
+    for index, ((start, end), matches) in enumerate(sorted(spans.items())):
+        if start < cursor:
+            continue
+        phrase = escape(text[start:end])
+        first = matches[0]
+        status = SYMPTOM_STATUS_LABELS[first["status"]]
+        source = escape(first["source"])
+        symptoms = escape(", ".join(match["symptom"] for match in matches))
+        input_id = f"case-phrase-{index}"
+        detail_id = f"case-match-{index}"
+        checked = " checked" if not details else ""
+        narrative.append(escape(text[cursor:start]))
+        narrative.append(
+            f'<label class="case-phrase"><input type="radio" name="case-phrase" id="{input_id}"'
+            f' aria-controls="{detail_id}"{checked}><span>{phrase}</span>'
+            f'<span class="case-phrase-status">{status}</span></label>'
+        )
+        details.append(
+            f'<dl id="{detail_id}" class="case-match-details">'
+            f'<div><dt>Matched text</dt><dd>{phrase}</dd></div>'
+            f'<div><dt>Matched symptom</dt><dd>{symptoms}</dd></div>'
+            f'<div><dt>Status</dt><dd>{status}</dd></div>'
+            f'<div><dt>Source</dt><dd>{source}</dd></div></dl>'
+        )
+        selection_styles.append(
+            f".clinical-annotated-case:has(#{input_id}:checked) #{detail_id} {{ display: grid; }}"
+        )
+        cursor = end
+    narrative.append(escape(text[cursor:]))
+
+    if details:
+        st.caption("Select a highlighted phrase to see the symptom it matched and how the app found it.")
+    elif extractor:
+        st.caption("No symptom phrases were highlighted for this case.")
+    else:
+        st.caption("Symptom extraction did not run for this case.")
+
+    st.html("""
+        <style>
+        .clinical-annotated-case { border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+            border-radius: .75rem; padding: 1rem; }
+        .clinical-annotated-case .case-text { white-space: pre-wrap; overflow-wrap: anywhere;
+            line-height: 2.3; max-height: 22rem; overflow: auto; padding: .125rem; }
+        .clinical-annotated-case .case-phrase { display: inline-flex; position: relative;
+            align-items: baseline; flex-wrap: wrap; gap: .3rem; max-width: 100%; line-height: 1.4;
+            padding: .12rem .35rem; border: 1px solid currentColor; border-radius: .4rem;
+            background: color-mix(in srgb, currentColor 8%, transparent); cursor: pointer; }
+        .clinical-annotated-case .case-phrase input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .clinical-annotated-case .case-phrase:has(input:checked) {
+            box-shadow: 0 0 0 2px color-mix(in srgb, #176B73 46%, transparent); }
+        .clinical-annotated-case .case-phrase:has(input:focus-visible) {
+            outline: 2px solid currentColor; outline-offset: 2px; }
+        .clinical-annotated-case .case-phrase-status { border-radius: .25rem; padding: 0 .3rem;
+            background: color-mix(in srgb, currentColor 12%, transparent);
+            font-size: .75rem; font-weight: 600; white-space: nowrap; }
+        .clinical-annotated-case .case-match-details { display: none; margin: .75rem 0 0;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .75rem 1rem;
+            padding: .65rem .85rem; border-left: .2rem solid #176B73; border-radius: .3rem;
+            background: color-mix(in srgb, currentColor 5%, transparent); }
+        .clinical-annotated-case dt { font-size: .8rem; }
+        .clinical-annotated-case dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+        """ + "\n".join(selection_styles) + """
+        </style>
+        <div class="clinical-annotated-case">
+          <div class="case-text" role="group" aria-label="Case text and symptom highlights">"""
+        + "".join(narrative) + "</div>"
+        + '<div aria-label="Selected match" role="region" aria-live="polite">' + "".join(details) + "</div>"
+        + "</div>"
+    )
 
 
 def render_case_change_notice(notice, settings, last_settings):
@@ -261,14 +352,22 @@ def render_case():
                              args=(upload_key,),
                              help="Uploading a PDF replaces the description. You can edit its text before running.")
         with sample_column:
-            selected_sample = st.selectbox(
+            if "horizontal" in signature(st.container).parameters:
+                sample_input = sample_refresh = st.container(horizontal=True, vertical_alignment="bottom", gap="small")
+            else:
+                sample_input, sample_refresh = st.columns((7, 1), vertical_alignment="bottom", gap="small")
+            selected_sample = sample_input.selectbox(
                 "Sample case", tuple(samples), index=None, key="case_sample",
                 format_func=lambda stem: samples[stem].name,
                 placeholder="Choose a sample case" if samples else "No sample cases found",
                 disabled=not samples, on_change=populate_sample_description, args=(samples,),
                 help="Select a TXT or PDF from samples/cases to fill the description.",
             )
-            st.button("Refresh samples", help="Refresh the list after adding files to samples/cases.")
+            refresh_help = "Refresh samples list from folder"
+            if "icon" in signature(st.button).parameters:
+                sample_refresh.button("", key="refresh_case_samples", icon=":material/refresh:", help=refresh_help)
+            else:
+                sample_refresh.button("Refresh samples", key="refresh_case_samples", help=refresh_help)
         pdf_error = st.session_state.get("case_pdf_error")
         sample_error = st.session_state.get("case_sample_error")
         if selected_sample is None:
@@ -314,9 +413,10 @@ def render_case():
     if submitted or (run_example and not sample_error):
         try:
             with st.spinner("Fetching governance and processing the case locally…"):
-                result = case_coordinator(neural).run(text, country, mode)
+                result = case_coordinator(neural).run(text, country, mode, include_locations=True)
             st.session_state["result"] = {
                 **result,
+                "case_text": text,
                 "run_settings": settings,
                 "flu_example_title": FLU_SAMPLE_TITLES.get(selected_sample) if run_example else None,
             }
@@ -340,13 +440,33 @@ def render_case():
             flu_title = "Winter bus commute"
         if flu_title:
             st.caption(f"Case run: {flu_title} (fictional seasonal flu example).")
+        st.html("""
+            <style>
+            a.clinical-catalog-jump {
+                display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .75rem;
+                color: inherit; text-decoration: none; font-weight: 600;
+                border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: .5rem;
+                background: color-mix(in srgb, #176B73 7%, transparent);
+            }
+            a.clinical-catalog-jump:hover { background: color-mix(in srgb, #176B73 15%, transparent); }
+            a.clinical-catalog-jump:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+            #catalog-results { scroll-margin-top: 4.5rem; }
+            </style>
+            <a class="clinical-catalog-jump" href="#catalog-results">
+                View medicine references <span aria-hidden="true">&darr;</span>
+            </a>
+        """)
+        mentions = result["symptom_mentions"]
+        if "case_text" in result:
+            render_case_annotations(result["case_text"], mentions, result.get("symptom_extractor"))
         left, right = st.columns(2)
         with left:
             st.subheader("Symptoms")
             if result.get("symptom_extractor"):
                 st.caption(result["symptom_extractor"])
-            if result["symptom_mentions"]:
-                st.dataframe(result["symptom_mentions"])
+            if mentions:
+                st.dataframe([{key: value for key, value in match.items() if key not in {"start", "end"}}
+                              for match in mentions])
             else:
                 st.write("No supported symptoms were activated.")
             if result["neural_symptom_spans"]:
@@ -361,7 +481,7 @@ def render_case():
                 render_model_outputs(pred)
             st.write(guidance["explanation"])
             st.info(guidance["next_step"])
-        st.subheader("Regional and comparison results")
+        st.subheader("Medicine references", anchor="catalog-results")
         catalog_results = result["catalog_results"]
         if pred["ensemble"] == "influenza":
             st.caption("The tables show reference entries in catalog order. The ensemble predicts the diagnosis group.")
@@ -422,8 +542,66 @@ def load_policy_json(read_bytes):
 
 
 def apply_master_policy():
-    load_policy_json(MASTER_POLICY.read_bytes)
-    st.session_state["policy_upload_revision"] = st.session_state.get("policy_upload_revision", 0) + 1
+    try:
+        with st.spinner("Publishing the master policy…"):
+            source = MASTER_POLICY.read_text(encoding="utf-8-sig")
+            rpc = grc.RPC()
+            draft = draft_policy_rule(rpc, source, input_format="json")
+            st.session_state["confirmed_catalog_policy"] = (draft["base_txid"], draft["base_policy"])
+            txid = grc.submit_policy_update(rpc, draft["bundle"], expected_txid=draft["base_txid"])
+    except UnchangedPolicy as exc:
+        st.session_state["confirmed_catalog_policy"] = (exc.txid, exc.bundle)
+        kind = "info"
+        message = f"Confirmed policy v{exc.bundle['version']} already matches the master policy."
+    except (grc.GovernanceError, OSError, UnicodeError) as exc:
+        kind = "error"
+        message = str(exc)
+    else:
+        version = draft["bundle"]["version"]
+        st.session_state.pop("policy_draft", None)
+        st.session_state["approve_policy"] = False
+        st.session_state["policy_receipt"] = {"txid": txid, "version": version, "master": True}
+        st.session_state.pop("master_policy_feedback", None)
+        return
+    st.session_state["master_policy_feedback"] = (kind, message, monotonic() + 10)
+
+
+def render_master_policy_feedback():
+    feedback = st.session_state.get("master_policy_feedback")
+    if feedback is None:
+        return
+    kind, message, expires_at = feedback
+    if monotonic() >= expires_at:
+        st.session_state.pop("master_policy_feedback")
+        return
+
+    render_timed_policy_notice(kind, message, expires_at)
+
+
+def render_timed_policy_notice(kind, message, expires_at):
+    now = monotonic()
+    remaining = expires_at - now
+    if remaining <= 0:
+        return
+
+    key = f"timed_policy_notice_{int(now * 1_000_000)}"
+    st.html(f"""
+        <style>
+        .st-key-{key} {{
+            animation: dismiss-policy-notice 0s {remaining:.3f}s forwards;
+        }}
+        @keyframes dismiss-policy-notice {{
+            to {{ display: none; }}
+        }}
+        </style>
+    """)
+    notice = st.container(key=key)
+    if kind == "success":
+        notice.success(message)
+    elif kind == "error":
+        notice.error(message)
+    else:
+        notice.info(message)
 
 
 def load_policy_upload(upload_key):
@@ -432,22 +610,168 @@ def load_policy_upload(upload_key):
         load_policy_json(upload.getvalue)
 
 
+def render_confirmed_policy():
+    with st.expander("Current confirmed policy"):
+        if st.button("Read latest confirmed policy", help="Read the active policy from MultiChain."):
+            st.session_state.pop("confirmed_catalog_policy", None)
+            try:
+                with st.spinner("Reading the confirmed MultiChain policy…"):
+                    st.session_state["confirmed_catalog_policy"] = grc.latest_policy(grc.RPC())
+            except (grc.GovernanceError, OSError) as exc:
+                st.error(str(exc))
+
+        confirmed = st.session_state.get("confirmed_catalog_policy")
+        if confirmed:
+            txid, bundle = confirmed
+            st.markdown(f"**Last read from MultiChain · Policy v{bundle['version']}**")
+            st.table(confirmed_catalog_settings(bundle))
+            st.caption("MultiChain policy transaction ID")
+            st.code(txid, language=None)
+            st.caption("Confirmed policy JSON")
+            st.json(bundle, expanded=False)
+
+
+streamlit_fragment = getattr(st, "fragment", None) or st.experimental_fragment
+
+
+def check_policy_confirmation(receipt):
+    previous_kind = receipt.get("status", ("info", None))[0]
+    if previous_kind in {"success", "error"}:
+        return
+
+    try:
+        item = grc.RPC().call("getstreamitem", grc.RULES_STREAM, receipt["txid"])
+    except (grc.GovernanceError, OSError) as exc:
+        kind, message = "warning", f"Confirmation is not available yet. Retrying automatically. {exc}"
+    else:
+        if not item.get("valid", True):
+            kind, message = "error", "The node marked this stream item invalid."
+        elif item.get("confirmations", 0) > 0:
+            st.session_state.pop("confirmed_catalog_policy", None)
+            kind = "success"
+            message = (
+                f"Master policy v{receipt['version']} confirmed." if receipt.get("master")
+                else "Confirmed. New cases will read the latest confirmed policy."
+            )
+        else:
+            kind, message = "info", None
+
+    if kind != previous_kind:
+        receipt["status"] = (kind, message)
+        st.rerun()
+
+
+@streamlit_fragment(run_every=2)
+def watch_policy_confirmation(receipt):
+    check_policy_confirmation(receipt)
+
+
+@streamlit_fragment
+def render_confirmation_refresh(receipt):
+    refresh_help = "Check confirmation now"
+    if "icon" in signature(st.button).parameters:
+        refresh = st.button("", key="refresh_policy_confirmation", icon=":material/refresh:",
+                            type="tertiary", help=refresh_help)
+    else:
+        refresh = st.button("↻", key="refresh_policy_confirmation", help=refresh_help)
+
+    if refresh:
+        check_policy_confirmation(receipt)
+
+
+def render_policy_receipt(receipt):
+    st.subheader(f"Policy v{receipt['version']} transaction")
+    st.caption("MultiChain policy transaction ID")
+    st.code(receipt["txid"], language=None)
+    if not receipt.get("master"):
+        render_policy_confirmation(receipt)
+
+
+def render_policy_confirmation(receipt):
+    kind, message = receipt.get("status", (None, None))
+    if kind == "success":
+        expires_at = receipt.setdefault("confirmation_expires_at", monotonic() + 30)
+        render_timed_policy_notice(kind, message, expires_at)
+    elif kind == "error":
+        st.error(message)
+    else:
+        with st.container(key="policy_confirmation_notice"):
+            if kind == "warning":
+                st.warning(message)
+            else:
+                st.info(
+                    "Published the master policy and awaiting confirmation." if receipt.get("master")
+                    else "Published and awaiting confirmation."
+                )
+            render_confirmation_refresh(receipt)
+        watch_policy_confirmation(receipt)
+
+
 def render_policy_editor():
+    st.html("""
+        <style>
+        h3#draft-a-pakistan-catalog-rule { padding-top: .25rem; }
+        .st-key-policy_confirmation_notice { position: relative; }
+        .st-key-policy_confirmation_notice [data-testid="stAlertContainer"] {
+            padding-inline-end: 3.25rem;
+        }
+        .st-key-policy_confirmation_notice > :has(.st-key-refresh_policy_confirmation) {
+            position: absolute;
+            width: max-content;
+            inset-inline-end: .5rem;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .st-key-policy_confirmation_notice .st-key-refresh_policy_confirmation button {
+            min-width: 2.5rem;
+        }
+        </style>
+    """)
+    confirmed_panel = st.container()
+    if "horizontal" in signature(st.container).parameters:
+        master_action = master_details = st.container(horizontal=True, vertical_alignment="center", gap="small")
+    else:
+        master_action, master_details = st.columns((1, 5))
+    publish_master = master_action.button(
+        "Apply master policy", disabled=not MASTER_POLICY.is_file(),
+        help="Publish the saved baseline as the next policy version.",
+    )
+    master_details.caption(
+        "Keeps the Pakistan DRAP catalog and minimum-data audit rules. "
+        "Publishing this baseline clears the manufacturer restriction and all catalog exclusions."
+    )
+    if publish_master:
+        apply_master_policy()
+    render_master_policy_feedback()
+    receipt = st.session_state.get("policy_receipt")
+    if receipt is not None and receipt.get("master"):
+        render_policy_confirmation(receipt)
+
     st.subheader("Draft a Pakistan catalog rule")
     text_tab, json_tab = st.tabs(("Rule text", "Rule JSON"))
     with text_tab:
-        st.caption("Allow one manufacturer or exclude a manufacturer, ingredient, or registration number.")
+        st.caption(
+            "Include only one manufacturer, or exclude a manufacturer, ingredient, or registration number. "
+            "Existing exclusions still apply to include-only rules."
+        )
         with st.expander("Example commands"):
-            for example in (*EXCLUSION_EXAMPLES, CLEAR_EXCLUSIONS):
+            for example in (RESTRICT_EXAMPLE, CLEAR_EXAMPLE, *EXCLUSION_EXAMPLES, CLEAR_EXCLUSIONS):
                 st.code(example, language=None)
         text = st.text_area("Rule text", placeholder=RESTRICT_EXAMPLE, max_chars=MAX_RULE_TEXT).strip()
-        use_ollama = st.checkbox("Draft with local Ollama", help="Send the rule text to the local model for a JSON draft.")
-        ollama_model = st.text_input("Ollama model", value=DEFAULT_OLLAMA_MODEL, max_chars=80).strip() if use_ollama else None
-        preview_text = st.button("Preview text rule", disabled=use_ollama and not ollama_model)
+        method_choice, policy_notes = st.columns((3, 2), vertical_alignment="center")
+        method_labels = {
+            "Built-in parser": "**Built-in parser** handles commands like those in **Example commands**.",
+            "Ollama": "Try **Ollama** for a rule in your own words. The editor checks the action and target.",
+        }
+        method = method_choice.radio("Preview method", tuple(method_labels), format_func=method_labels.__getitem__)
+        policy_notes.caption(
+            f"Local Ollama model · `{DEFAULT_OLLAMA_MODEL}` runs on the computer hosting this app."
+        )
+        preview_model = DEFAULT_OLLAMA_MODEL if method == "Ollama" else None
+        preview_text = st.button("Preview rule")
+        draft_status = st.empty()
     with json_tab:
         st.caption("Paste one supported rule to update it, or a complete bundle to restore a saved policy.")
-        st.button("Apply master", on_click=apply_master_policy, disabled=not MASTER_POLICY.is_file(),
-                  help="Load the saved version 3 JSON into the editor for review.")
         upload_key = f"policy_json_upload_{st.session_state.get('policy_upload_revision', 0)}"
         st.file_uploader("Upload policy JSON", type=["json"], key=upload_key,
                          on_change=load_policy_upload, args=(upload_key,))
@@ -461,32 +785,65 @@ def render_policy_editor():
         st.session_state.pop("policy_draft", None)
         st.session_state["approve_policy"] = False
         input_format = "json" if preview_json else "text"
+        using_ollama = input_format == "text" and preview_model is not None
+        if using_ollama:
+            draft_status.status(f"Drafting with Ollama ({preview_model})…", state="running")
         try:
-            st.session_state["policy_draft"] = draft_policy_rule(
+            draft = draft_policy_rule(
                 grc.RPC(), inputs[input_format], input_format=input_format,
-                ollama_model=ollama_model if preview_text else None,
+                ollama_model=preview_model if using_ollama else None,
+            )
+            st.session_state["policy_draft"] = draft
+            st.session_state["confirmed_catalog_policy"] = (draft["base_txid"], draft["base_policy"])
+        except UnchangedPolicy as exc:
+            st.session_state["confirmed_catalog_policy"] = (exc.txid, exc.bundle)
+            st.info(str(exc))
+        except UnrecognizedRuleText as exc:
+            st.error(
+                f"{exc} Or try **Ollama** under **Preview method** for a supported rule in your own words, "
+                "then click **Preview rule** again."
             )
         except (grc.GovernanceError, OSError) as exc:
             st.error(str(exc))
+        finally:
+            if using_ollama:
+                draft_status.empty()
 
     draft = st.session_state.get("policy_draft")
-    approved = False
-    if draft and ("changes" not in draft or draft["text"] != inputs.get(draft["input_format"])
-                  or (draft["input_format"] == "text" and draft.get("ollama_model") != ollama_model)):
-        st.caption("Preview the edited rule before approving it.")
+    draft_outdated = draft is not None and (
+        "base_policy" not in draft or draft["text"] != inputs.get(draft["input_format"])
+        or (draft["input_format"] == "text" and draft.get("ollama_model") != preview_model)
+    )
+    if draft_outdated:
         draft = None
     if draft is not None:
         st.caption(f"Confirmed policy v{draft['base_version']} · transaction {draft['base_txid'][:12]}")
         if "restore_version" in draft:
             st.caption(f"Restore source v{draft['restore_version']} · publish as v{draft['bundle']['version']}")
         else:
-            source = draft["ollama_model"] or draft["input_format"].upper()
-            st.caption(f"Draft source: {source}")
+            source = draft["ollama_model"]
+            if not source or draft["draft_note"]:
+                source = "Built-in parser" if draft["input_format"] == "text" else "Rule JSON"
+            st.caption(f"Draft source · {source}")
+        if draft["draft_note"]:
+            st.warning(draft["draft_note"])
+        if draft["interpretation"]:
+            st.markdown(f"**Interpreted rule** · {draft['interpretation']}")
         st.table(draft["changes"])
         st.caption(f"Pakistan influenza catalog products: {draft['products_before']} → {draft['products_after']}")
         with st.expander(f"Preview policy v{draft['bundle']['version']} JSON", expanded=True):
             st.json(draft["bundle"], expanded=False)
-        approved = st.checkbox("I approve this policy update", key="approve_policy")
+    else:
+        st.session_state["approve_policy"] = False
+    approved = st.checkbox("I approve this policy update", key="approve_policy", disabled=draft is None)
+
+    if not approved:
+        if draft_outdated:
+            st.caption("Preview again after changing the rule or preview method.")
+        elif draft is None:
+            st.caption("Preview a valid policy change, then approve it to enable publishing.")
+        else:
+            st.caption("Select **I approve this policy update** to enable publishing.")
 
     if st.button("Approve and publish", type="primary", disabled=not approved):
         st.session_state.pop("policy_draft", None)
@@ -501,31 +858,10 @@ def render_policy_editor():
             st.session_state["policy_receipt"] = {"txid": txid, "version": draft["bundle"]["version"]}
             st.rerun()
 
-    receipt = st.session_state.get("policy_receipt")
     if receipt is not None:
-        st.subheader(f"Policy v{receipt['version']} transaction")
-        st.code(receipt["txid"], language=None)
-        refresh = st.button("Check confirmation")
-        if refresh or "status" not in receipt:
-            try:
-                item = grc.RPC().call("getstreamitem", grc.RULES_STREAM, receipt["txid"])
-                if not item.get("valid", True):
-                    receipt["status"] = ("error", "The node marked this stream item invalid.")
-                elif item.get("confirmations", 0) > 0:
-                    receipt["status"] = ("success", "Confirmed. New cases will read the latest confirmed policy.")
-                else:
-                    receipt["status"] = ("info", "Published and awaiting confirmation.")
-            except grc.GovernanceError as exc:
-                receipt["status"] = ("warning", f"Confirmation is not available yet. {exc}")
-        kind, message = receipt["status"]
-        if kind == "success":
-            st.success(message)
-        elif kind == "info":
-            st.info(message)
-        elif kind == "error":
-            st.error(message)
-        else:
-            st.warning(message)
+        render_policy_receipt(receipt)
+    with confirmed_panel:
+        render_confirmed_policy()
 
 
 def render_streams():
@@ -673,12 +1009,12 @@ def render_archive_governance():
 def render_exam_walkthrough():
     st.subheader("Show the effect of the Pakistan manufacturer rule")
     st.markdown("""
-1. In **Run case**, choose **Pakistan**, then click **Run seasonal flu example** beside **Run case**. It picks a seasonal flu sample at random and selects **Both catalogs**. The Pakistan panel shows the stored-product count, the influenza matches, and the products after policy. The international panel shows four active ingredients.
+1. In **Run case**, choose **Pakistan**, then click **Run seasonal flu example** beside **Run case**. It picks a seasonal flu sample at random and selects **Both catalogs**. The Pakistan DRAP panel shows **Products stored**, **Before policy** for influenza matches, and **After policy** for matches allowed by the active rules. The international panel shows four active ingredients.
 2. Under **Model outputs**, show the ensemble result, each model vote, and the scores for the three diagnosis groups. Expand **Raw model scores (JSON)** for the unrounded values.
-3. In **Smart contract policy → Rule text**, enter `For Pakistan, only show products from Arsons.` Click **Preview text rule**. Show the proposed `PK-MANUFACTURER` check and version, tick **I approve this policy update**, then click **Approve and publish**. Use **Check confirmation** to see when it is active.
+3. In **Smart contract policy → Rule text**, enter `For Pakistan, include only manufacturer Arsons.` Choose **Built-in parser** and click **Preview rule**. Show the proposed `PK-MANUFACTURER` check and version, tick **I approve this policy update**, then click **Approve and publish**. Wait for the transaction status to show **Confirmed**.
 4. Click **Run case** to rerun the same description and catalog settings. The Pakistan panel shows Arsomivir. Point out that only the **After policy** count changed. The ensemble vote and the four international references stay the same.
 5. In **MultiChain streams**, click **Read latest stream items**. In `governance_rules`, expand `data → json → rules` to show the new check. Match its outer `txid` to `data.json.policy_txid` in a new `governance_events` entry.
-6. To restore the unrestricted baseline, use **Smart contract policy → Rule JSON → Apply master → Preview JSON rule**. Review and publish the proposed new version, check confirmation, then click **Run case** again with the same inputs.
+6. To restore the unrestricted baseline, click **Apply master policy** below **Current confirmed policy** in **Smart contract policy**. Once the transaction is confirmed, click **Run case** again with the same inputs.
 """)
     st.caption("If the starting policy has an allow-only rule or any exclusions, restore the master before step 1.")
     st.markdown(

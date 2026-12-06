@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 from . import governance as grc
 
 
-RESTRICT_EXAMPLE = "For Pakistan, only show products from Arsons."
+RESTRICT_EXAMPLE = "For Pakistan, include only manufacturer Arsons."
 CLEAR_EXAMPLE = "For Pakistan, allow all catalog manufacturers."
 MAX_RULE_TEXT = 240
 MAX_RULE_JSON = 16_000
@@ -33,6 +33,17 @@ SETTING_NAMES = {
 }
 
 
+class UnrecognizedRuleText(grc.GovernanceError):
+    """The built-in parser did not recognize the text as a supported command."""
+
+
+class UnchangedPolicy(grc.GovernanceError):
+    def __init__(self, txid, bundle, message):
+        super().__init__(message)
+        self.txid = txid
+        self.bundle = bundle
+
+
 def _name_key(text):
     return re.sub(r"[^a-z0-9]+", " ", text.casefold()).strip()
 
@@ -43,9 +54,12 @@ def parse_manufacturer_rule(text):
     sentence = " ".join(text.split()).removesuffix(".").strip()
     if sentence.lower() == CLEAR_EXAMPLE.removesuffix(".").lower():
         return "ANY"
-    match = re.fullmatch(r"for pakistan,? only show products from ([\w &().,-]+)", sentence, re.IGNORECASE)
+    match = re.fullmatch(
+        r"for pakistan,? (?:only show products from |include only manufacturer )([\w &().,-]+)",
+        sentence, re.IGNORECASE,
+    )
     if match is None:
-        raise grc.GovernanceError("Use a supported Pakistan catalog rule. "
+        raise UnrecognizedRuleText("Use a supported Pakistan catalog rule. "
                                   "A new rule type needs a coded check before publication. "
                                   f'Try "{RESTRICT_EXAMPLE}"')
 
@@ -152,7 +166,10 @@ def _parse_text(text):
         match = re.fullmatch(r"for pakistan,? " + prefix + r"([\w &().,+/-]+)", sentence, re.IGNORECASE)
         if match:
             return action, match[1].strip()
-    return "allow_manufacturer", parse_manufacturer_rule(text)
+    manufacturer = parse_manufacturer_rule(text)
+    if manufacturer == "ANY":
+        return "clear_manufacturer", ""
+    return "allow_manufacturer", manufacturer
 
 
 def _ollama_draft(text, model):
@@ -166,12 +183,27 @@ def _ollama_draft(text, model):
         "Use exclude_manufacturer to ban products from one company; exclude_ingredient to ban one active ingredient; "
         "exclude_product to ban one product by its explicitly stated registration number; "
         "allow_manufacturer to allow only one manufacturer; clear_manufacturer to allow all manufacturers; "
-        "or clear_exclusions to remove all exclusions. Set value to the exact named target, or an empty string "
-        "for clear actions. If the action, target or country is ambiguous or unsupported, return unsupported. "
+        "or clear_exclusions to remove all exclusions. A request to exclude a named manufacturer is "
+        "exclude_manufacturer. Use clear_exclusions only when the user explicitly asks to remove all exclusions. "
+        "Set value to the exact named target, or an empty string for clear actions. Pakistan is the catalog country. "
+        "If the action, target or country is ambiguous or unsupported, return unsupported. "
         "Do not guess IDs. If multiple changes are requested return unsupported."
     )
+    examples = (
+        (RESTRICT_EXAMPLE, "allow_manufacturer", "Arsons"),
+        (EXCLUSION_EXAMPLES[0], "exclude_manufacturer", "Arsons"),
+        ("Leave medicines made by Hilton out of the Pakistan results.", "exclude_manufacturer", "Hilton"),
+        (CLEAR_EXCLUSIONS, "clear_exclusions", ""),
+    )
+    messages = [{"role": "system", "content": instructions}]
+    for example, action, value in examples:
+        messages.extend((
+            {"role": "user", "content": example},
+            {"role": "assistant", "content": json.dumps({"action": action, "value": value})},
+        ))
+    messages.append({"role": "user", "content": text})
     payload = {"model": model, "stream": False, "format": schema, "options": {"temperature": 0, "num_predict": 160},
-               "messages": [{"role": "system", "content": instructions}, {"role": "user", "content": text}]}
+               "messages": messages}
     request = Request("http://127.0.0.1:11434/api/chat", json.dumps(payload).encode(),
                       {"Content-Type": "application/json"})
     try:
@@ -180,7 +212,7 @@ def _ollama_draft(text, model):
         draft = json.loads(content, object_pairs_hook=_unique_fields)
     except HTTPError as exc:
         raise grc.GovernanceError(f"Ollama could not draft with {model} (HTTP {exc.code}). "
-                                  "Check the local model name or turn off Ollama to use the built-in parser.") from None
+                                  "Check that the model is installed in Ollama or choose Built-in parser under Preview method.") from None
     except (URLError, OSError):
         raise grc.GovernanceError("Ollama is unavailable. Start the local service or use the built-in parser.") from None
     except (ValueError, KeyError, TypeError, RecursionError):
@@ -193,6 +225,50 @@ def _ollama_draft(text, model):
         raise grc.GovernanceError("This request needs a supported rule type and a clear target. "
                                   "A new type needs a coded check before publication.")
     return draft["action"], draft["value"].strip()
+
+
+def _resolve_intent(action, value):
+    if action in EXCLUSION_ACTIONS:
+        return action, catalog_target(grc.EXCLUSION_FIELDS[EXCLUSION_ACTIONS[action]], value)
+    if action == "allow_manufacturer":
+        return action, catalog_target("manufacturer_id", value)
+    return action, ""
+
+
+def _describe_intent(action, value):
+    label = {
+        "allow_manufacturer": "Allow only manufacturer",
+        "exclude_manufacturer": "Exclude manufacturer",
+        "exclude_ingredient": "Exclude active ingredient",
+        "exclude_product": "Exclude registration number",
+        "clear_manufacturer": "Clear the manufacturer restriction",
+        "clear_exclusions": "Clear all exclusions",
+    }[action]
+    return f"{label} {value}" if value else label
+
+
+def _draft_text_intent(text, ollama_model):
+    if not ollama_model:
+        return _resolve_intent(*_parse_text(text)), None
+
+    proposed = _ollama_draft(text, ollama_model)
+    try:
+        expected = _resolve_intent(*_parse_text(text))
+    except grc.GovernanceError:
+        # Free-form wording can still produce a supported, validated target.
+        return _resolve_intent(*proposed), None
+
+    try:
+        resolved = _resolve_intent(*proposed)
+    except grc.GovernanceError as exc:
+        return expected, f"Ollama's draft did not pass validation. {exc} The preview uses the built-in parser."
+    if resolved == expected:
+        return resolved, None
+
+    return expected, (
+        f"Ollama proposed “{_describe_intent(*resolved)}.” "
+        f"The preview uses the built-in interpretation “{_describe_intent(*expected)}.”"
+    )
 
 
 def _replace_exclusion(bundle, rule_id, values):
@@ -212,13 +288,24 @@ def _settings(rules):
                for key in grc.EXCLUSION_FIELDS}}
 
 
+def confirmed_catalog_settings(bundle):
+    settings = _settings(grc.check_policy(bundle))
+    if settings[MANUFACTURER_RULE] == ("ANY",):
+        settings[MANUFACTURER_RULE] = ("Any manufacturer",)
+    return [{"Setting": label, "Current": ", ".join(settings[key]) or "None"}
+            for key, label in SETTING_NAMES.items()]
+
+
 def draft_policy_rule(rpc, text, *, input_format="text", ollama_model=None):
+    interpretation = None
+    draft_note = None
     if input_format == "text":
         if len(text) > MAX_RULE_TEXT:
             raise grc.GovernanceError(f"Use up to {MAX_RULE_TEXT} characters for the rule.")
         if not text.strip():
             raise grc.GovernanceError("Enter a rule to preview.")
-        action, value = _ollama_draft(text, ollama_model) if ollama_model else _parse_text(text)
+        (action, value), draft_note = _draft_text_intent(text, ollama_model)
+        interpretation = _describe_intent(action, value)
     elif input_format == "json":
         document, submitted = _parse_rule_json(text)
     else:
@@ -247,13 +334,10 @@ def draft_policy_rule(rpc, text, *, input_format="text", ollama_model=None):
         bundle["rules"] = [rule for rule in active["rules"] if rule["rule_id"] not in grc.EXCLUSION_FIELDS]
     elif action in EXCLUSION_ACTIONS:
         rule_id = EXCLUSION_ACTIONS[action]
-        target = catalog_target(grc.EXCLUSION_FIELDS[rule_id], value)
         previous = active_rules.get(rule_id, {}).get("check", {}).get("values", [])
-        bundle = _replace_exclusion(bundle, rule_id, [*previous, target])
+        bundle = _replace_exclusion(bundle, rule_id, [*previous, value])
     else:
-        manufacturer = "ANY" if action == "clear_manufacturer" or (value == "ANY" and not ollama_model) else (
-            catalog_target("manufacturer_id", value)
-        )
+        manufacturer = "ANY" if action == "clear_manufacturer" else value
         bundle = grc.manufacturer_policy(active, manufacturer)
 
     before = _settings(active_rules)
@@ -261,9 +345,15 @@ def draft_policy_rule(rpc, text, *, input_format="text", ollama_model=None):
     changes = [{"Setting": label, "Current": ", ".join(before[key]) or "None", "Proposed": ", ".join(after[key]) or "None"}
                for key, label in SETTING_NAMES.items() if before[key] != after[key]]
     if not changes:
-        raise grc.GovernanceError("The confirmed policy already has this manufacturer or exclusion setting.")
+        message = f"Confirmed policy v{active['version']} already matches the proposed settings."
+        if interpretation:
+            message += f" The draft was “{interpretation}.”"
+        if draft_note:
+            message = f"{draft_note} {message}"
+        raise UnchangedPolicy(txid, active, message)
     draft = {"text": text, "input_format": input_format, "ollama_model": ollama_model, "base_txid": txid,
-             "base_version": active["version"], "changes": changes, "bundle": bundle,
+             "base_version": active["version"], "base_policy": active, "changes": changes, "bundle": bundle,
+             "interpretation": interpretation, "draft_note": draft_note,
              "previous": before[MANUFACTURER_RULE][0], "manufacturer": after[MANUFACTURER_RULE][0],
              "products_before": len(grc.catalog_reference("DRAP_PK", "influenza", active)["reference_items"]),
              "products_after": len(grc.catalog_reference("DRAP_PK", "influenza", bundle)["reference_items"])}

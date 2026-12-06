@@ -40,7 +40,7 @@ The gateway enforces policy before it delivers a payload. The deployed JavaScrip
 
 ## Run the demo
 
-From the repository root in CMD or PowerShell, install dependencies before the first shared app run. Use the same Python for the installation and launch. One Streamlit process serves both tabs.
+Follow [Python environment](README.md#python-environment) before the first shared app run. Run these commands from the repository root with the app environment's Python. One Streamlit process serves both tabs.
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -51,7 +51,7 @@ Open [Blockchain Final Practical](http://127.0.0.1:8501). Before a live run, ope
 
 ### Enable live referral auditing
 
-Run these commands in PowerShell from the repository root. Create `ReferralGovernance` once:
+Use [MultiChain nodes](README.md#multichain-nodes) for the Windows download and port layout. Run these commands from the repository root in PowerShell. Create `ReferralGovernance` once.
 
 ```powershell
 & '..\multichain-windows-2.3.3\multichain-util.exe' create ReferralGovernance -default-network-port=6491 -default-rpc-port=6490
@@ -63,7 +63,7 @@ Start the referral node in its own terminal when you want live audit transaction
 & '..\multichain-windows-2.3.3\multichaind.exe' ReferralGovernance -rpcbind=127.0.0.1 -rpcallowip=127.0.0.1
 ```
 
-For the initial setup, register the demo identities and publish the policy from a second terminal:
+For the initial setup, register the demo identities and publish the policy from a second terminal with the app environment's Python. Keep `results/referral-demo/identities.json` when reusing this chain so the local keys match the on-chain registrations.
 
 ```powershell
 python -m clinical_lab.referral_chain setup
@@ -76,12 +76,12 @@ python -m clinical_lab.referral_chain setup
 
 Choose **Scenarios** to see the two assigned exam requests and the revoked-identity check. Each option describes what to look for.
 
-The banner above the payloads shows the decision and counts for delivered, removed, and retained fields or messages. **ALLOW** uses green, **REDACTED** uses amber, and **DENY** uses red. Expand **Audit events** to see the raw JSON.
+The banner above the payloads shows the decision and counts for delivered and removed fields. After the scheduling handoff, it also shows the number of scheduling messages retained. **ALLOW** uses green, **REDACTED** uses amber, and **DENY** uses red. Expand **Audit events** to see the raw JSON.
 
 1. Select **Booking fields only** and click **Run scenario**. The Specialist-to-Scheduling hop is **ALLOW**. Scheduling receives the referral ID, specialty, and availability. The audit event records three forwarded fields and zero removed fields.
 2. Select **Mixed assessment and booking fields** and click **Run scenario**. The Specialist proposal displays the two synthetic restricted fields. The gateway returns **REDACTED** and removes both before delivery. Scheduling receives the same three kinds of booking data, and its history contains one encrypted entry. The banner shows **REDACTED · 3 delivered · 2 removed · 1 retained**. The patient still receives an ordinary appointment confirmation.
 3. Select **Revoked scheduling agent** and click **Run scenario**. The registered revoked identity can prove possession of its key. The confirmed policy still yields **DENY / AGENT_REVOKED**, with zero fields forwarded, zero scheduling history entries, and no booking.
-4. Expand **Audit events** to show the policy and audit transaction IDs. In **Read the latest referral audit records**, compare the decisions and confirmation counts on the chain.
+4. Expand **Audit events** to show the policy and audit transaction IDs. In **MultiChain** mode, open **Read the latest referral audit records** and click **Read referral audit stream** to compare the decisions and confirmation counts on the chain.
 
 To demonstrate a policy update for the active scheduling identity, run `python -m clinical_lab.referral_chain revoke-scheduler`, rerun the booking-only case, and show its denial. Restore it with `python -m clinical_lab.referral_chain restore-scheduler`. Both commands wait for confirmation.
 

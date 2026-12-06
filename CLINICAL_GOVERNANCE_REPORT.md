@@ -2,7 +2,7 @@
 
 ## Start here on the exam laptop
 
-From the repository root in CMD or PowerShell, install dependencies before the first shared app run. Use the same Python for the installation and the launch.
+Follow the [Windows setup guide](README.md#run-both-exam-demos) before the first run. Run the commands in this report from the repository root. In CMD or PowerShell, use the app environment's Python for installation and launch. With the README setup, you can substitute `.\.venv\Scripts\python.exe` for `python`.
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -33,7 +33,7 @@ The **Country** dropdown lists **Pakistan**, **United States**, and **Other coun
 2. In **Run case**, choose **Country → Pakistan**. Click **Run seasonal flu example** beside **Run case** to pick a seasonal flu sample at random, fill the description, select **Both catalogs**, and run the case. The sample name appears above the results. Under **Model outputs**, confirm **Ensemble · Influenza**. Compare the model votes and class scores across the table. Random Forest and Gradient Boosting show probability estimates as percentages. SVM shows signed decision scores. Expand **Raw model scores (JSON)** for the unrounded values.
 3. Click **View medicine references** below the run controls. Read the Pakistan DRAP-only counters in the **Pakistan DRAP product references** panel. **Before policy** counts the influenza matches in the DRAP snapshot. The unrestricted baseline is **581 Products stored → 15 Before policy → 15 After policy**. Pick any matched row and show its registration number, **DRAP listing**, and **View evidence** links. The international panel shows four active ingredients.
 4. In **Smart contract policy → Rule text**, enter `For Pakistan, include only manufacturer Arsons.` choose **Built-in parser**, and click **Preview rule**. Show the preview changing the Pakistan influenza catalog from **15 → 1**, and expand the policy JSON to show `PK-MANUFACTURER` with `check.equals = ARSONS`.
-5. Tick **I approve this policy update** and click **Approve and publish**. The receipt labels the **MultiChain policy transaction ID**. The app checks the transaction every two seconds until it is confirmed. In **Run case**, keep the same description, **Pakistan**, and **Both catalogs**, then click **Run case**.
+5. Tick **I approve this policy update** and click **Approve and publish**. The receipt labels the **MultiChain policy transaction ID**. Wait for confirmation before rerunning the case. In **Run case**, keep the same description, **Pakistan**, and **Both catalogs**, then click **Run case**.
 6. Show **581 Products stored → 15 Before policy → 1 After policy**. The surviving row is **Arsomivir**, registration **106262**. The ensemble still selects influenza and the international comparison still shows four ingredients. This shows that the policy filters the catalog after the condition match.
 7. In **MultiChain streams**, click **Read latest stream items**. Open the new version in `governance_rules`. Match its outer `txid` to `data.json.policy_txid` in the new `governance_events` records.
 8. Restore the unrestricted baseline with **Smart contract policy → Apply master policy** below **Current confirmed policy**. Once the transaction is confirmed, click **Run case** with the same inputs to show **581 → 15 → 15** again.
@@ -123,7 +123,7 @@ Try “I feel pain in my back” and “I have no pain in my back.” Open **Raw
 
 ### What the PDF and NLP steps read
 
-The PDF upload is designed for fictional symptom reports with selectable text. Uploading a PDF immediately fills the editable description with text extracted by Python's `pypdf`. You can review or edit the description before clicking **Run case**. A different upload replaces the description. The symptom agent runs BioBERT on the displayed text, maps the spans to vocabulary features, and marks negated and other-person mentions. **Show raw BioBERT spans** controls whether the raw entities are displayed. The PDF path has no OCR or structured prescription reader. A text-based prescription could be extracted as plain text, but the app has no workflow for identifying medications, doses, or directions and checking them against policy.
+The PDF upload is designed for fictional symptom reports with selectable text. Uploading a PDF immediately fills the editable description with text extracted by Python's `pypdf`. You can review or edit the description before clicking **Run case**. A different upload replaces the description. The symptom agent runs BioBERT on the displayed text, maps the spans to vocabulary features, and marks present, negated, uncertain, and other-person mentions. **Show raw BioBERT spans** controls whether the raw entities are displayed. The PDF path has no OCR or structured prescription reader. A text-based prescription could be extracted as plain text, but the app has no workflow for identifying medications, doses, or directions and checking them against policy.
 
 ### Annotated case
 
@@ -169,20 +169,20 @@ The dedicated **ClinicalGovernance** chain uses localhost RPC **6488** and netwo
 
 ### View streams from CMD
 
-Run `getinfo` to confirm that the node responds and reports the chain name `ClinicalGovernance`. Then list the streams and read their latest records:
+From the repository root, run `getinfo` to confirm that the node responds and reports the chain name `ClinicalGovernance`. Then list the streams and read their latest records:
 
 ```bat
-"C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance getinfo
-"C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreams
-"C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamitems governance_rules
-"C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamkeyitems governance_rules clinical-ai false 10 -10
-"C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamitems governance_events false 10 -10
+"..\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance getinfo
+"..\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreams
+"..\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamitems governance_rules
+"..\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamkeyitems governance_rules clinical-ai false 10 -10
+"..\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamitems governance_events false 10 -10
 ```
 
 The rules commands show up to 10 items. The `liststreamkeyitems` command shows only items under the `clinical-ai` key, including earlier policy versions. The audit command requests the latest 10 items. To request the latest 25 audit items, run:
 
 ```bat
-"C:\D\PhD\1\Blockchain\final-practical\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamitems governance_events false 25 -25
+"..\multichain-windows-2.3.3\multichain-cli.exe" ClinicalGovernance liststreamitems governance_events false 25 -25
 ```
 
 [MultiChain stream API](https://www.multichain.com/developers/json-rpc-api/)
@@ -265,7 +265,7 @@ In **Smart contract policy → Rule text**, preview one of these requests:
 
 The preview shows the current and proposed rules, the number of Pakistan catalog products before and after, and the exact JSON to approve. Click **Approve and publish** and wait for the transaction status to show **Confirmed**. Rerun the same fictional seasonal flu case with **Pakistan** and **Both catalogs** and compare the Pakistan result with the international references. **For Pakistan, clear all exclusions.** clears the three exclusion lists. **Apply master policy** restores the saved v3 baseline as a new version. It clears the manufacturer restriction and all exclusions while keeping the DRAP routing and minimum-data audit rules. Include-only manufacturer rules keep existing exclusions in force.
 
-Choose a **Preview method** below the rule text, then click **Preview rule**. **Built-in parser** handles the commands above. **Ollama** shows a loader while `qwen2.5:3b` translates other phrasings on the computer hosting Streamlit. For example, try a request such as “Leave medicines made by Hilton out of the Pakistan results.” The editor shows the interpreted action and validated target. If Ollama disagrees with a supported command, the preview uses the built-in interpretation and shows the difference. MultiChain stores the approved JSON in `governance_rules`. Python applies the product exclusions. The MultiChain Stream Filter checks audit fields and catalog routing. [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs)
+Choose a **Preview method** below the rule text, then click **Preview rule**. **Built-in parser** handles the commands above. **Ollama** shows a loader while `qwen2.5:3b` translates other phrasings on the computer hosting Streamlit. For example, try a request such as “Leave medicines made by Hilton out of the Pakistan results.” The editor shows the interpreted action and validated target. The policy schema supports persistent catalog settings only. If Ollama disagrees with a supported command, the preview uses the built-in interpretation and shows the difference. MultiChain stores the approved JSON in `governance_rules`. Python applies the product exclusions. The MultiChain Stream Filter checks audit fields and catalog routing. [Local Ollama setup](README.md#optional-ollama-rule-drafting) · [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs)
 
 ### Publish a supported policy update
 
@@ -299,16 +299,15 @@ python -m clinical_lab.governance status
 
 ### Start and stop Streamlit
 
-Before the first shared app run, install the dependencies from the repository root with the Python you will use to launch Streamlit.
+Before the first shared app run, install the dependencies from the repository root with the Python you will use to launch Streamlit. The clinical demo also needs the trained classifier artifact under `models/ed22_balanced/`. Follow [Models and measured results](#models-and-measured-results) to train it from the credentialed ED release and generate the metrics shown in the browser.
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-Start the shared app from CMD:
+Start the shared app from the repository root in CMD.
 
 ```bat
-cd /d "C:\D\PhD\1\Blockchain\final-practical\multichain-clinical-ai-governance"
 python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
 ```
 
@@ -333,10 +332,10 @@ The shared Streamlit app serves both tabs at port `8501`. The clinical MultiChai
 
 ### Sample cases and fresh setup
 
-Leave the Streamlit window open. Open [the browser app](http://127.0.0.1:8501) to paste a prompt or upload a PDF. Choose **Sample case** beside the PDF upload to fill the editable description before running. The picker lists one file per case name under [samples/cases](samples/cases/) and prefers TXT when a PDF has the same name. After adding a file, click the refresh icon beside **Sample case**. The [sample index](samples/README.md) links to matching PDFs and text prompts with observed model outputs. For a second Pakistan catalog demonstration, select **Country → Pakistan**, then click **Run seasonal flu example**. This fills the description with a randomly selected seasonal flu sample, selects **Both catalogs**, and runs it. Use **Run case** to repeat the current sample. For other ensemble groups, the results panel explains why the flu catalog is empty.
+Leave the Streamlit window open. Open [the browser app](http://127.0.0.1:8501) to paste a prompt or upload a PDF. Choose **Sample case** beside the PDF upload to fill the editable description before running. The picker lists one file per case name under [samples/cases](samples/cases/) and prefers TXT when a PDF has the same name. The [sample index](samples/README.md) links to matching PDFs and text prompts with observed model outputs. For a second Pakistan catalog demonstration, select **Country → Pakistan**, then click **Run seasonal flu example**. This fills the description with a randomly selected seasonal flu sample, selects **Both catalogs**, and runs it. Use **Run case** to repeat the current sample. For other ensemble groups, the results panel explains why the flu catalog is empty.
 
-Do not create a new chain over an existing data directory. On a fresh machine only, first create the dedicated chain with `multichain-util.exe create ClinicalGovernance -default-network-port=6489 -default-rpc-port=6488`. After starting it, run `python -m clinical_lab.governance setup`. This compiles and creates the filter if needed, approves it specifically for the audit stream, and publishes the initial confirmed rules. Credentials are read from the dedicated node's local config file. To stop it, use `..\multichain-windows-2.3.3\multichain-cli.exe ClinicalGovernance stop`.
+On a fresh machine, follow [MultiChain nodes](README.md#multichain-nodes) to create, start, and initialize the clinical chain. Initialization creates the streams, approves the audit filter, and publishes the first policy. To stop the clinical node from CMD, run `..\multichain-windows-2.3.3\multichain-cli.exe ClinicalGovernance stop`.
 
-For a clean Python 3.10 or 3.11 environment, run `python -m pip install -r requirements-neural.txt`, then run `python -m clinical_lab.download_models` to install the ready-trained BioBERT tagger in the project's isolated model environment. The tagger runs locally during the demo.
+Follow [Clinical models](README.md#clinical-models) to train the classifiers and install the optional local BioBERT tagger.
 
 Run lightweight checks with `python -m unittest discover -s tests -v`.

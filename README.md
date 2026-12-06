@@ -3,17 +3,89 @@ An educational project using up to 517 normalized symptom features from MIMIC-IV
 
 ## Run both exam demos
 
-Install the dependencies and start Streamlit once from the repository root.
+Use 64-bit Windows and Python 3.11. Run the commands from the repository root in PowerShell.
+
+### Python environment
 
 ```powershell
-python -m pip install -r requirements.txt
-python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
 ```
 
-Open [Blockchain Final Practical](http://127.0.0.1:8501) and select a main tab. Before the exam, open **Demo readiness** above the tabs and click **Check readiness**. It shows both MultiChain nodes and their active policy versions, checks BioBERT and the classifiers on synthetic input, and shows the DRAP master baseline alongside the active policy counts.
+If `python --version` already reports Python 3.11, `python -m venv .venv` also creates the environment. [Python virtual environments](https://docs.python.org/3.11/library/venv.html)
 
-- **Clinical governance** uses the ClinicalGovernance MultiChain node. In **Run case**, select **Pakistan** and click **Run seasonal flu example** beside **Run case**. The shortcut picks a seasonal flu sample at random, fills the editable description, selects **Both catalogs**, and shows the sample name with the results. To rerun the same case, click **Run case**. The **Catalogs to show** dropdown also offers **Country catalog** and **International reference** for manual cases. Use **Sample case** beside the PDF upload to load a built-in case. Add new cases to [samples/cases](samples/cases/) and click the refresh icon beside **Sample case**. **Last run** shows the country, catalog choice, and policy version used for the displayed results. Use **View medicine references** below the run controls to go directly to the medicine references. **Annotated case** shows symptom highlights in the text from the last run. Select a phrase to see the matched symptom, status, and source. **Model outputs** shows the ensemble and compares model votes, probability percentages, and SVM decision scores. Expand **Raw model scores (JSON)** for the unrounded values. **Run again to apply changes** appears as you edit the case or change its settings and clears when a new run starts. The **Products stored**, **Before policy**, and **After policy** counts apply only to the Pakistan DRAP snapshot. Under each catalog result, the **MultiChain decision transaction ID** identifies the decision in `governance_events`. **Design & reference → Symptom extraction & diagnosis labels** explains the BioBERT and Vocabulary sources, symptom statuses, and ICD code mappings. In **Smart contract policy**, open **Current confirmed policy** and click **Read latest confirmed policy** to inspect the active settings and JSON. In **Rule text**, choose **Built-in parser** for example-style commands or **Ollama** for your own wording, then click **Preview rule**. The Ollama model shown alongside the preview methods runs on the computer hosting Streamlit. A valid preview enables the approval checkbox. **Apply master policy**, below **Current confirmed policy**, publishes the saved baseline as the next policy version. [Clinical governance report](CLINICAL_GOVERNANCE_REPORT.md)
-- **Collaborative referral** supports live auditing through the ReferralGovernance node and an in-memory rehearsal. Run a preset or custom referral to see the labeled decision, delivered and removed field counts, and the retained history count. Expand **Audit events** for the JSON. The report is listed at the top of **Design & governance**. [Referral report](REFERRAL_REPORT.md)
+| Requirements file | Use |
+|---|---|
+| [requirements.txt](requirements.txt) | Both tabs in `app.py`. Installs Streamlit, NumPy, pandas, scikit-learn, joblib, threadpoolctl, pypdf, and cryptography. |
+| [requirements-neural.txt](requirements-neural.txt) | Shared requirements plus PyTorch for a Python environment that needs PyTorch directly. The BioBERT installer below manages its own runtime. |
+| [requirements-referral.txt](requirements-referral.txt) | Minimal dependencies for the standalone `referral_app.py` entry point. The shared app uses `requirements.txt`. |
+
+### MultiChain nodes
+
+Extract MultiChain Community 2.3.3 for Windows into a sibling folder named `multichain-windows-2.3.3`. The commands below use that layout. The clinical demo uses `ClinicalGovernance`. Live referral auditing uses `ReferralGovernance`. **Local rehearsal** runs in memory. [MultiChain Community download](https://www.multichain.com/download-community/)
+
+| Chain | Local RPC port | Network port |
+|---|---:|---:|
+| `ClinicalGovernance` | `6488` | `6489` |
+| `ReferralGovernance` | `6490` | `6491` |
+
+On a fresh machine, create each chain you plan to use once.
+
+```powershell
+& '..\multichain-windows-2.3.3\multichain-util.exe' create ClinicalGovernance -default-network-port=6489 -default-rpc-port=6488
+& '..\multichain-windows-2.3.3\multichain-util.exe' create ReferralGovernance -default-network-port=6491 -default-rpc-port=6490
+```
+
+Start each node in a separate PowerShell window. Use these same start commands for existing chains.
+
+```powershell
+& '..\multichain-windows-2.3.3\multichaind.exe' ClinicalGovernance -rpcbind=127.0.0.1 -rpcallowip=127.0.0.1
+& '..\multichain-windows-2.3.3\multichaind.exe' ReferralGovernance -rpcbind=127.0.0.1 -rpcallowip=127.0.0.1
+```
+
+Once a new node is running, initialize its streams, audit filter, and first policy from a second terminal. Use the matching command for each new chain.
+
+```powershell
+.\.venv\Scripts\python.exe -m clinical_lab.governance setup
+.\.venv\Scripts\python.exe -m clinical_lab.referral_chain setup
+```
+
+Keep the existing chain data under `%APPDATA%\MultiChain`. The app reads each chain's RPC credentials from its local `multichain.conf`. When reusing a referral chain, keep its matching local identity file under `results/referral-demo/`. [Clinical node operations](CLINICAL_GOVERNANCE_REPORT.md#restart-and-reproduce) · [Referral node operations](REFERRAL_REPORT.md#enable-live-referral-auditing)
+
+### Clinical models
+
+A fresh checkout needs `models/ed22_balanced/classifiers.joblib` for case predictions. The accompanying `metrics.json` populates the saved evaluation in the app. To train both locally, pass the unpacked credentialed MIMIC-IV-ED 2.2 release to the trainer. `--skip-csv` omits the feature export. Keep the training and app dependencies at the same versions when reusing trained artifacts. [Training and evaluation](CLINICAL_GOVERNANCE_REPORT.md#models-and-measured-results) · [scikit-learn model persistence](https://scikit-learn.org/stable/model_persistence.html)
+
+```powershell
+.\.venv\Scripts\python.exe -m clinical_lab.train --ed-root '..\mimic-iv-ed-2.2' --skip-csv
+```
+
+The optional BioBERT tagger installs into a separate runtime under `models/biobert-symptom-runtime/`. Run its installer once while online. It installs the tagger and its Python dependencies, then checks extraction on a synthetic sentence. Case intake uses vocabulary matching when the tagger runtime is absent. [Published BioBERT symptom tagger](https://huggingface.co/pmaitra/en_biobert_ner_symptom)
+
+```powershell
+.\.venv\Scripts\python.exe -m clinical_lab.download_models
+```
+
+### Optional Ollama rule drafting
+
+Install and start Ollama on the Windows computer hosting Streamlit. Download the model used by **Ollama** under **Preview method**. The app connects to `127.0.0.1:11434`. **Built-in parser** is available without Ollama. [Ollama for Windows](https://docs.ollama.com/windows) · [Model page](https://ollama.com/library/qwen2.5:3b)
+
+```powershell
+ollama pull qwen2.5:3b
+ollama list
+```
+
+### Launch and verify
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
+```
+
+Open [Blockchain Final Practical](http://127.0.0.1:8501). Use **Demo readiness → Check readiness** to verify the nodes and clinical models before the exam.
+
+- **Clinical governance**. Run the seasonal flu example for Pakistan to compare medicine references. Use **Smart contract policy** to inspect the current rules, preview and approve a change, or apply the master baseline. [Clinical walkthrough](CLINICAL_GOVERNANCE_REPORT.md#show-the-pakistan-rule-and-compare-catalogs)
+- **Collaborative referral**. Run a preset or custom referral with MultiChain auditing or in **Local rehearsal**. [Referral walkthrough](REFERRAL_REPORT.md#choose-a-policy-source-and-scenario)
 
 ## Cohort and symptom coverage
 
@@ -36,14 +108,7 @@ curl.exe -fLo "$env:TEMP\clinical-symp-v2026-07-30.obo" "https://raw.githubuserc
 python scripts/build_symptom_vocabulary.py --obo "$env:TEMP\clinical-symp-v2026-07-30.obo"
 ```
 
-The [live demo](clinical_lab/demo.py) uses a ready-trained BioBERT symptom tagger for prompts and text PDFs. The app normalizes extracted spans to the existing vocabulary and sends present features to the classifiers. Install the tagger once from the repository root using the app's Python environment:
-
-```powershell
-python -m pip install -r requirements-neural.txt
-python -m clinical_lab.download_models
-```
-
-The installer keeps the spaCy pipeline in an isolated local environment under `models/`. The app shows when it uses vocabulary-only extraction on a machine that still needs BioBERT installed. [Published BioBERT symptom tagger](https://huggingface.co/pmaitra/en_biobert_ner_symptom)
+The [live demo](clinical_lab/demo.py) maps BioBERT spans and vocabulary matches to the fitted symptom features. See [Clinical models](#clinical-models) to install the optional tagger.
 
 ## Governance rules
 

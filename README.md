@@ -7,6 +7,10 @@ An educational project using up to 517 normalized symptom features from MIMIC-IV
 python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
 ```
 
+## Collaborative referral exam demo
+
+[REFERRAL_REPORT.md](REFERRAL_REPORT.md) contains the architecture, module algorithms, and steps to run the separate referral app on port 8502.
+
 ## Cohort and symptom coverage
 
 From the repository root, audit the expanded vocabulary against the unpacked sibling MIMIC-IV-ED Demo 2.2 folder. The command uses only the Python 3.8+ standard library.

@@ -44,8 +44,8 @@ class GovernanceError(RuntimeError):
 
 
 class RPC:
-    def __init__(self, config=None, port=6488):
-        config = Path(config) if config else Path(os.environ["APPDATA"]) / "MultiChain" / CHAIN / "multichain.conf"
+    def __init__(self, config=None, port=6488, *, chain=CHAIN):
+        config = Path(config) if config else Path(os.environ["APPDATA"]) / "MultiChain" / chain / "multichain.conf"
         try:
             values = {}
             for line in config.read_text(encoding="utf-8-sig").splitlines():
@@ -57,8 +57,8 @@ class RPC:
             raise GovernanceError("The dedicated node RPC configuration is missing or incomplete.") from None
         self.auth = "Basic " + base64.b64encode(credentials).decode("ascii")
         self.url = f"http://127.0.0.1:{port}"
-        if self.call("getinfo").get("chainname") != CHAIN:
-            raise GovernanceError("The RPC port does not belong to the ClinicalGovernance chain.")
+        if self.call("getinfo").get("chainname") != chain:
+            raise GovernanceError(f"The RPC port does not belong to the {chain} chain.")
 
     def call(self, method, *params):
         body = json.dumps({"method": method, "params": params, "id": "clinical-lab"}).encode()

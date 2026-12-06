@@ -1,0 +1,2 @@
+cryptography>=43,<50
+streamlit>=1.36,<2

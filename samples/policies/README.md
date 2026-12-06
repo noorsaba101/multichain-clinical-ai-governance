@@ -12,4 +12,4 @@ In **Policy editor**, paste a text sample into **Rule text**. In **Rule JSON**, 
 
 The master file is the JSON exported from confirmed `ClinicalGovernance` transaction `a639cfee7ee8cb46d1f159a0cf073a27b7c96eb159efaea07fe5bb9a2065cf21` in `governance_rules`. Restoring it previews its settings as the next policy version. If the current confirmed policy already matches, there is nothing to publish.
 
-[Complete exam walkthrough](../../REPORT.md#propose-a-manufacturer-rule-in-the-browser)
+[Complete exam walkthrough](../../CLINICAL_GOVERNANCE_REPORT.md#propose-a-manufacturer-rule-in-the-browser)

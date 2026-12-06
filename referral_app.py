@@ -13,10 +13,27 @@ from clinical_lab.referral_chain import AUDIT_STREAM, MultiChainReferral, read_k
 
 
 SCENARIOS = {
-    "Booking fields only": "booking",
-    "Mixed assessment and booking fields": "mixed",
-    "Revoked scheduling agent": "revoked",
-    "Custom scenario": "custom",
+    "Booking fields only": (
+        "booking",
+        "Exam request 1. The Specialist sends only booking details. "
+        "Look for ALLOW, three fields delivered, and a booking confirmation.",
+    ),
+    "Mixed assessment and booking fields": (
+        "mixed",
+        "Exam request 2. The Specialist includes diagnosis and medication history. "
+        "Look for REDACTED, three fields delivered, two removed, and the same standard confirmation.",
+    ),
+    "Revoked scheduling agent": (
+        "revoked",
+        "Authorization check. The Scheduling identity is revoked. "
+        "Look for DENY, zero fields delivered, and an empty conversation history.",
+    ),
+}
+POLICY_SOURCES = {
+    "MultiChain": "Reads the latest confirmed policy from the local MultiChain node. "
+                  "Each decision is published with an audit transaction ID.",
+    "Local rehearsal": "Runs the same gateway checks with a demo policy and keys held in memory. "
+                       "Audit events stay in the current run.",
 }
 REASONS = {
     "AUTHORIZED_FIELDS": "The recipient was authorized to receive all forwarded fields.",
@@ -298,27 +315,32 @@ def reset_custom_referral():
     st.session_state.pop("custom_referral", None)
 
 
-def render():
-    st.set_page_config(page_title="Referral Collaboration", layout="wide")
-    st.title("Cross-provider referral")
-    st.caption("Synthetic exam cases. Triage, Specialist, and Scheduling each have a registered identity.")
-    mode = st.radio("Policy source", ("MultiChain", "Local rehearsal"), horizontal=True, on_change=reset_custom_referral)
-    scenario = st.selectbox("Referral scenario", tuple(SCENARIOS))
-    if SCENARIOS[scenario] == "custom":
-        render_custom(mode)
+def render_scenarios(mode):
+    scenario = st.radio("Choose a scenario", tuple(SCENARIOS), captions=[caption for _, caption in SCENARIOS.values()])
+    if st.button("Run scenario", type="primary"):
+        st.session_state.pop("referral_run", None)
+        try:
+            with st.spinner("Checking the policy and running the referral..."):
+                run = open_referral(mode, new_booking())
+                fixture, _ = SCENARIOS[scenario]
+                run.run_preset(fixture)
+                st.session_state["referral_run"] = (mode, scenario, run)
+        except (GovernanceError, OSError, ValueError) as exc:
+            st.error(str(exc))
+    saved = st.session_state.get("referral_run")
+    if saved and saved[:2] == (mode, scenario):
+        render_result(mode, saved[2])
+
+
+def render_workflow():
+    mode = st.radio("Policy source", tuple(POLICY_SOURCES), horizontal=True, on_change=reset_custom_referral)
+    st.caption(POLICY_SOURCES[mode])
+
+    workflow = st.radio("Referral workflow", ("Scenarios", "Custom scenario"), horizontal=True)
+    if workflow == "Scenarios":
+        render_scenarios(mode)
     else:
-        if st.button("Run referral", type="primary"):
-            st.session_state.pop("referral_run", None)
-            try:
-                with st.spinner("Checking the policy and running the referral..."):
-                    run = open_referral(mode, new_booking())
-                    run.run_preset(SCENARIOS[scenario])
-                    st.session_state["referral_run"] = (mode, scenario, run)
-            except (GovernanceError, OSError, ValueError) as exc:
-                st.error(str(exc))
-        saved = st.session_state.get("referral_run")
-        if saved and saved[:2] == (mode, scenario):
-            render_result(mode, saved[2])
+        render_custom(mode)
 
     if mode == "MultiChain":
         with st.expander("Read the latest referral audit records"):
@@ -329,6 +351,45 @@ def render():
                               "event": row["data"]["json"]} for row in reversed(rows)])
                 except GovernanceError as exc:
                     st.error(str(exc))
+
+
+def render_design():
+    st.subheader("Authorization")
+    st.write(
+        "The gateway verifies both agents' Ed25519 signatures against their registered public keys. "
+        "It reads the current policy and checks that both identities are active and their roles permit the requested task. "
+        "In MultiChain mode, the gateway uses the latest confirmed policy."
+    )
+
+    st.subheader("Access control")
+    st.write(
+        "The Specialist can receive symptoms, medical history, medication history, and booking details for review. "
+        "Scheduling can receive only the referral ID, specialty, and agreed availability. "
+        "The gateway checks the agreed booking values and removes extra fields before delivery."
+    )
+
+    st.subheader("Confidentiality")
+    st.write(
+        "The demo encrypts both handoffs with AES-256-GCM and encrypts the retained history with a separate recipient key. "
+        "Clinical values and message contents stay off-chain. MultiChain stores the policy and audit metadata, "
+        "and its Stream Filter checks the audit record format."
+    )
+
+    st.subheader("Policy modes")
+    for mode, description in POLICY_SOURCES.items():
+        st.markdown(f"**{mode}**. {description}")
+    st.caption("REFERRAL_REPORT.md contains the labeled architecture, module algorithms, and exam walkthrough.")
+
+
+def render():
+    st.set_page_config(page_title="Referral Collaboration", layout="wide")
+    st.title("Cross-provider referral")
+    st.caption("Synthetic exam cases. Triage, Specialist, and Scheduling each have a registered identity.")
+    workflow, design = st.tabs(("Run referral", "Design & governance"))
+    with workflow:
+        render_workflow()
+    with design:
+        render_design()
 
 
 render()

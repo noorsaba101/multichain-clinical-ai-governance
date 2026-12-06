@@ -1,7 +1,7 @@
 # multichain-clinical-ai-governance
 An educational project using up to 517 normalized symptom features from MIMIC-IV-ED 2.2, three classifiers (Random Forest, SVM, and Gradient Boosting), and MultiChain rules for regional medicine lookup and governance auditing.
 
-[REPORT.md](REPORT.md) has the exam walkthrough, full ED training results, and verification of the live MultiChain filter. Launch the local app with:
+[CLINICAL_GOVERNANCE_REPORT.md](CLINICAL_GOVERNANCE_REPORT.md) has the exam walkthrough, full ED training results, and verification of the live MultiChain filter. Launch the local app with:
 
 ```powershell
 python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
@@ -23,7 +23,7 @@ The audit joins `edstays`, `triage`, and `diagnosis` by `stay_id` and `subject_i
 
 The [expanded vocabulary](config/symptom_vocabulary.json) has 517 candidate features, including all 11 [seasonal seed concepts](config/symptom_seed.json). The rest cover general clinical complaints and findings, using stable IDs from the CC0 Symptom Ontology release of 30 July 2026. The [builder](scripts/build_symptom_vocabulary.py) pins the source SHA256, prioritizes practical complaint terms, excludes ontology headings and flagged disease duplicates outside the explicitly selected complaints, and drops conflicting aliases. Vocabulary selection uses the ontology and a fixed set of project aliases independently of MIMIC visit text and labels. [Symptom Ontology release](https://github.com/DiseaseOntology/SymptomOntology/releases/tag/v2026-07-30), [OBO Foundry licensing](https://obofoundry.org/ontology/symp.html)
 
-The full list contains 718 unique aliases. The optional coverage audit finds 40 of 517 concepts across 143 demo visits (46 patients) and can include negated or overlapping matches. The model run uses the full credentialed release, a patient-grouped split, and equal class counts during training. [REPORT.md](REPORT.md) records the resulting holdout metrics.
+The full list contains 718 unique aliases. The optional coverage audit finds 40 of 517 concepts across 143 demo visits (46 patients) and can include negated or overlapping matches. The model run uses the full credentialed release, a patient-grouped split, and equal class counts during training. [CLINICAL_GOVERNANCE_REPORT.md](CLINICAL_GOVERNANCE_REPORT.md) records the resulting holdout metrics.
 
 To rebuild the expanded vocabulary from the pinned release:
 

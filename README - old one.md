@@ -1,7 +1,7 @@
 # multichain-clinical-ai-governance
 An educational project using up to 517 normalized symptom features from MIMIC-IV demo data, three classifiers (Random Forest, SVM, and Gradient Boosting), and MultiChain rules for regional medicine lookup and governance auditing.
 
-[REPORT.md](REPORT.md) has the exam walkthrough, full ED training results, and verification of the live MultiChain filter. Launch the local app with:
+[CLINICAL_GOVERNANCE_REPORT.md](CLINICAL_GOVERNANCE_REPORT.md) has the exam walkthrough, full ED training results, and verification of the live MultiChain filter. Launch the local app with:
 
 ```powershell
 python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false

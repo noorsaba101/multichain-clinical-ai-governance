@@ -479,10 +479,11 @@ def render_exam_walkthrough():
 
 
 def render_archive_commands():
+    report = ROOT / "CLINICAL_GOVERNANCE_REPORT.md"
     try:
-        report_text = (ROOT / "REPORT.md").read_text(encoding="utf-8")
+        report_text = report.read_text(encoding="utf-8")
     except (OSError, UnicodeError):
-        st.info("Open REPORT.md in the repository for the exam commands.")
+        st.info(f"Open {report.name} in the repository for the exam commands.")
         return
 
     sections = dict(re.findall(r"^### ([^\n]+)\n(.*?)(?=^#{1,3} |\Z)", report_text, re.MULTILINE | re.DOTALL))
@@ -491,7 +492,7 @@ def render_archive_commands():
         st.subheader(heading)
         body = sections.get(heading, "").strip()
         if not body:
-            st.info("See REPORT.md for the commands in this section.")
+            st.info(f"See {report.name} for the commands in this section.")
             continue
 
         parts = re.split(r"(^```(?:bat|powershell)\n.*?^```$)", body, flags=re.MULTILINE | re.DOTALL)

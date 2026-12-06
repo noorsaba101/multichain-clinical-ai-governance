@@ -55,11 +55,16 @@ python -m clinical_lab.referral_chain setup
 python -m streamlit run referral_app.py --server.address 127.0.0.1 --server.port 8502 --browser.gatherUsageStats false
 ```
 
-Open [Referral Collaboration](http://127.0.0.1:8502). Choose **MultiChain** for published audit events or **Local rehearsal** for a quick in-process walkthrough.
+Open [Referral Collaboration](http://127.0.0.1:8502) and choose **Run referral**. The **Design & governance** tab summarizes authorization, access control, confidentiality, and both policy modes.
 
-1. Select **Booking fields only** and click **Run referral**. The Specialist-to-Scheduling hop is **ALLOW**. Scheduling receives the referral ID, specialty, and availability. The audit event records three forwarded fields and zero removed fields.
-2. Select **Mixed assessment and booking fields** and click **Run referral**. The Specialist proposal displays the two synthetic restricted fields. The gateway returns **REDACTED** and removes both before delivery. Scheduling receives the same three kinds of booking data, and its history contains one encrypted entry. The audit shows three forwarded fields and two removed fields. The patient still receives an ordinary appointment confirmation.
-3. Select **Revoked scheduling agent** and click **Run referral**. The registered revoked identity can prove possession of its key. The confirmed policy still yields **DENY / AGENT_REVOKED**, with zero fields forwarded, zero scheduling history entries, and no booking.
+- **MultiChain** reads the latest confirmed policy from the local referral node and publishes each audit decision. Expand **Audit events** to show the policy and audit transaction IDs.
+- **Local rehearsal** uses the same gateway checks with a demo policy and keys held in memory. The audit events stay in the current run.
+
+Choose **Scenarios** to see the two assigned exam requests and the revoked-identity check. Each option describes what to look for.
+
+1. Select **Booking fields only** and click **Run scenario**. The Specialist-to-Scheduling hop is **ALLOW**. Scheduling receives the referral ID, specialty, and availability. The audit event records three forwarded fields and zero removed fields.
+2. Select **Mixed assessment and booking fields** and click **Run scenario**. The Specialist proposal displays the two synthetic restricted fields. The gateway returns **REDACTED** and removes both before delivery. Scheduling receives the same three kinds of booking data, and its history contains one encrypted entry. The audit shows three forwarded fields and two removed fields. The patient still receives an ordinary appointment confirmation.
+3. Select **Revoked scheduling agent** and click **Run scenario**. The registered revoked identity can prove possession of its key. The confirmed policy still yields **DENY / AGENT_REVOKED**, with zero fields forwarded, zero scheduling history entries, and no booking.
 4. Expand **Audit events** to show the policy and audit transaction IDs. In **Read the latest referral audit records**, compare the decisions and confirmation counts on the chain.
 
 To demonstrate a policy update for the active scheduling identity, run `python -m clinical_lab.referral_chain revoke-scheduler`, rerun the booking-only case, and show its denial. Restore it with `python -m clinical_lab.referral_chain restore-scheduler`. Both commands wait for confirmation.
@@ -68,7 +73,7 @@ The case examines an inter-agent disclosure. Compare the **Specialist proposal**
 
 ## Run a custom scenario
 
-1. Open **Referral scenario** and select **Custom scenario**. Choose the specialty, **Day of the week**, and **Shift** for a fictional case and click **Create referral**.
+1. In **Referral workflow**, select **Custom scenario**. Choose the specialty, **Day of the week**, and **Shift** for a fictional case and click **Create referral**.
 2. Under **Triage handoff**, edit the JSON. Choose a recipient and requested task, then click **Send from Triage**. The authorized review uses **Specialist** and **Review referral**. Compare **Triage proposal** with **Specialist receives** before continuing.
 3. Under **Specialist handoff**, edit the proposed JSON. To test accidental disclosure, add a field such as `"diagnosis": "Fictional assessment"` and send to **Scheduling** with **Book follow-up**. The audit shows **REDACTED**, and Scheduling receives the three booking fields. To test a denial, choose **Triage** as the recipient or change a required booking value in the JSON. Read the reason beside the decision, then correct the Specialist handoff and retry on the same referral. You can also click **End after specialist review**.
 4. Under **Scheduling receives**, expand **Conversation history**. This displays the messages the scheduling agent retained in its encrypted history for this run. A blocked booking has no entry. **Start a new custom referral** starts over with a new referral ID.

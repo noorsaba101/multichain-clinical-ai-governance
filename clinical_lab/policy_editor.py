@@ -14,6 +14,25 @@ MAX_RULE_TEXT = 240
 MAX_RULE_JSON = 16_000
 MANUFACTURER_RULE = grc.MANUFACTURER_RULE
 DEFAULT_OLLAMA_MODEL = "qwen2.5:3b"
+TEMPORARY_SCOPE_MESSAGE = (
+    "Temporary and case-only rules are unsupported. "
+    "Enter a standing rule that also applies to future Pakistan catalog lookups."
+)
+TEMPORARY_SCOPE = re.compile(
+    r"\b(?:temporar(?:y|ily)|one[- ](?:off|time)|case[- ]specific|single[- ](?:case|run|use)|"
+    r"for (?:now|the time being|today|tonight|tomorrow|"
+    r"(?:this|(?:the )?(?:current|next)|one|a single) (?:case|run|visit|lookup|request|session|time))|"
+    r"(?:this (?:case|run|session|time)|today|tonight|tomorrow) only|"
+    r"(?:just|only) (?:this (?:case|run|session|time|once)|once|today|tonight|tomorrow)|"
+    r"(?:for (?:the next )?|expires? (?:after|in) )"
+    r"(?:\d+(?:\.\d+)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|a few|several) "
+    r"(?:minutes?|hours?|days?|weeks?|months?|years?|cases?|runs?|visits?)|"
+    r"(?:until|through|expires? (?:at|on)) "
+    r"(?:today|tonight|tomorrow|midnight|noon|(?:the end of )?(?:this |next )?"
+    r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|year)|"
+    r"\d{1,2}:\d{2}|\d{1,4}[-/]\d{1,2}(?:[-/]\d{1,4})?))\b",
+    re.IGNORECASE,
+)
 EXCLUSION_EXAMPLES = (
     "For Pakistan, exclude manufacturer Arsons.",
     "For Pakistan, exclude active ingredient oseltamivir.",
@@ -172,8 +191,18 @@ def _parse_text(text):
     return "allow_manufacturer", manufacturer
 
 
+def validate_rule_text(text):
+    if len(text) > MAX_RULE_TEXT:
+        raise grc.GovernanceError(f"Use up to {MAX_RULE_TEXT} characters for the rule.")
+    if not text.strip():
+        raise grc.GovernanceError("Enter a rule to preview.")
+    if TEMPORARY_SCOPE.search(" ".join(text.split())):
+        raise grc.GovernanceError(TEMPORARY_SCOPE_MESSAGE)
+
+
 def _ollama_draft(text, model):
-    actions = [*EXCLUSION_ACTIONS, "allow_manufacturer", "clear_manufacturer", "clear_exclusions", "unsupported"]
+    actions = [*EXCLUSION_ACTIONS, "allow_manufacturer", "clear_manufacturer", "clear_exclusions",
+               "temporary_scope", "unsupported"]
     schema = {
         "type": "object", "required": ["action", "value"], "additionalProperties": False,
         "properties": {"action": {"enum": actions}, "value": {"type": "string"}},
@@ -186,6 +215,8 @@ def _ollama_draft(text, model):
         "or clear_exclusions to remove all exclusions. A request to exclude a named manufacturer is "
         "exclude_manufacturer. Use clear_exclusions only when the user explicitly asks to remove all exclusions. "
         "Set value to the exact named target, or an empty string for clear actions. Pakistan is the catalog country. "
+        "The editor supports standing catalog rules. For a request limited to a case, run, patient, session "
+        "or period of time, return temporary_scope with an empty value. "
         "If the action, target or country is ambiguous or unsupported, return unsupported. "
         "Do not guess IDs. If multiple changes are requested return unsupported."
     )
@@ -194,6 +225,7 @@ def _ollama_draft(text, model):
         (EXCLUSION_EXAMPLES[0], "exclude_manufacturer", "Arsons"),
         ("Leave medicines made by Hilton out of the Pakistan results.", "exclude_manufacturer", "Hilton"),
         (CLEAR_EXCLUSIONS, "clear_exclusions", ""),
+        ("Leave Arsons out of the Pakistan results while I review this visit.", "temporary_scope", ""),
     )
     messages = [{"role": "system", "content": instructions}]
     for example, action, value in examples:
@@ -221,6 +253,8 @@ def _ollama_draft(text, model):
             or draft["action"] not in actions or not isinstance(draft["value"], str)
             or len(draft["value"]) > MAX_RULE_TEXT):
         raise grc.GovernanceError("Ollama did not return a supported rule draft.")
+    if draft["action"] == "temporary_scope":
+        raise grc.GovernanceError(TEMPORARY_SCOPE_MESSAGE)
     if draft["action"] == "unsupported":
         raise grc.GovernanceError("This request needs a supported rule type and a clear target. "
                                   "A new type needs a coded check before publication.")
@@ -300,10 +334,7 @@ def draft_policy_rule(rpc, text, *, input_format="text", ollama_model=None):
     interpretation = None
     draft_note = None
     if input_format == "text":
-        if len(text) > MAX_RULE_TEXT:
-            raise grc.GovernanceError(f"Use up to {MAX_RULE_TEXT} characters for the rule.")
-        if not text.strip():
-            raise grc.GovernanceError("Enter a rule to preview.")
+        validate_rule_text(text)
         (action, value), draft_note = _draft_text_intent(text, ollama_model)
         interpretation = _describe_intent(action, value)
     elif input_format == "json":

@@ -15,6 +15,7 @@ from clinical_lab import governance as grc
 from clinical_lab.policy_editor import (
     CLEAR_EXAMPLE, CLEAR_EXCLUSIONS, DEFAULT_OLLAMA_MODEL, EXCLUSION_EXAMPLES, MAX_RULE_JSON, MAX_RULE_TEXT,
     RESTRICT_EXAMPLE, UnchangedPolicy, UnrecognizedRuleText, confirmed_catalog_settings, draft_policy_rule,
+    validate_rule_text,
 )
 from clinical_lab.readiness import inspect_demo
 from clinical_lab.symptoms import ROOT
@@ -337,6 +338,27 @@ def render_case_change_notice(notice, settings, last_settings):
             st.warning(message)
 
 
+def render_last_case_notice(notice, settings):
+    result = st.session_state.get("result")
+    if result is None:
+        return
+
+    run_version = result["policy_version"]
+    known_version = max(run_version, st.session_state.get("latest_observed_policy_version", run_version))
+    confirmed = st.session_state.get("confirmed_catalog_policy")
+    if confirmed:
+        known_version = max(known_version, confirmed[1]["version"])
+    receipt = st.session_state.get("policy_receipt")
+    if receipt and receipt.get("status", (None,))[0] == "success":
+        known_version = max(known_version, receipt["version"])
+    st.session_state["latest_observed_policy_version"] = known_version
+
+    if known_version > run_version:
+        notice.warning(f"Last run used policy v{run_version}. Run again to apply v{known_version}.")
+    else:
+        render_case_change_notice(notice, settings, result.get("run_settings"))
+
+
 def render_case():
     st.caption("Outputs are classroom predictions and reference entries for clinician review.")
     samples = case_sample_files(CASES_DIR)
@@ -433,7 +455,6 @@ def render_case():
                 CATALOG_VIEWS[last_settings["catalog_mode"]][0],
             ))
         summary.append(f"Policy v{result['policy_version']}")
-        render_case_change_notice(change_notice, settings, last_settings)
         st.markdown(f"**{' · '.join(summary)}**")
         flu_title = result.get("flu_example_title")
         if "flu_example_title" not in result and result.get("ran_flu_example", st.session_state.get("ran_flu_example", False)):
@@ -516,6 +537,8 @@ def render_case():
             st.caption(f"MultiChain request and decision transaction IDs in `{grc.EVENTS_STREAM}`")
             st.json([{"mode": row["mode"], "request_txid": row["request_txid"], "result_txid": row["result_txid"]}
                      for row in result["catalog_results"]])
+
+    return change_notice, settings
 
 
 def load_policy_json(read_bytes):
@@ -786,9 +809,11 @@ def render_policy_editor():
         st.session_state["approve_policy"] = False
         input_format = "json" if preview_json else "text"
         using_ollama = input_format == "text" and preview_model is not None
-        if using_ollama:
-            draft_status.status(f"Drafting with Ollama ({preview_model})…", state="running")
         try:
+            if input_format == "text":
+                validate_rule_text(text)
+            if using_ollama:
+                draft_status.status(f"Drafting with Ollama ({preview_model})…", state="running")
             draft = draft_policy_rule(
                 grc.RPC(), inputs[input_format], input_format=input_format,
                 ollama_model=preview_model if using_ollama else None,
@@ -1061,9 +1086,10 @@ def render_clinical():
         "Run case", "Smart contract policy", "MultiChain streams", "Design & reference",
     ))
     with cases:
-        render_case()
+        change_notice, settings = render_case()
     with editor:
         render_policy_editor()
+    render_last_case_notice(change_notice, settings)
     with streams:
         render_streams()
     with reference:

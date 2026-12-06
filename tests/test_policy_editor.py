@@ -1,3 +1,4 @@
+from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -181,6 +182,38 @@ class PolicyEditorTests(TestCase):
         self.assertEqual(rules["PK-EXCLUDE-MANUFACTURER"]["check"]["values"], ["ARSONS"])
         self.assertEqual((draft["products_before"], draft["products_after"]), (14, 0))
         self.assertNotIn("publish", [method for method, _ in self.calls])
+
+    def test_temporary_rule_text_is_rejected_before_drafting(self):
+        requests = (
+            "For Pakistan, include only manufacturer Arsons for this case only.",
+            "For Pakistan, allow only Arsons for this time.",
+            "Temporarily exclude manufacturer Arsons from the Pakistan catalog.",
+            "For Pakistan, exclude active ingredient oseltamivir for the next 24 hours.",
+            "For Pakistan, exclude registration number 106262 until Friday.",
+            "For Pakistan, clear all exclusions just this once.",
+        )
+        for model in (None, "qwen2.5:3b"):
+            for text in requests:
+                with self.subTest(model=model, text=text):
+                    with patch("clinical_lab.policy_editor._ollama_draft",
+                               return_value=("allow_manufacturer", "Arsons")) as ollama:
+                        with self.assertRaisesRegex(grc.GovernanceError, "Temporary and case-only rules are unsupported"):
+                            draft_policy_rule(self.rpc, text, ollama_model=model)
+                        ollama.assert_not_called()
+        self.assertEqual(self.calls, [])
+
+    def test_ollama_can_reject_paraphrased_temporary_scope(self):
+        response = {"message": {"content": json.dumps({"action": "temporary_scope", "value": ""})}}
+        with patch("clinical_lab.policy_editor.urlopen", return_value=StringIO(json.dumps(response))):
+            with self.assertRaisesRegex(grc.GovernanceError, "Temporary and case-only rules are unsupported"):
+                draft_policy_rule(self.rpc, "Leave Arsons out while I review this visit.", ollama_model="qwen2.5:3b")
+        self.assertEqual(self.calls, [])
+
+    def test_standing_rule_can_start_today(self):
+        request = "Starting today, leave medicines made by Arsons out of the Pakistan results."
+        with patch("clinical_lab.policy_editor._ollama_draft", return_value=("exclude_manufacturer", "Arsons")):
+            draft = draft_policy_rule(self.rpc, request, ollama_model="qwen2.5:3b")
+        self.assertEqual(draft["interpretation"], "Exclude manufacturer ARSONS")
 
     def test_ollama_cannot_replace_a_recognized_exclusion_with_a_clear_action(self):
         request = "For Pakistan, exclude manufacturer Arsons."
